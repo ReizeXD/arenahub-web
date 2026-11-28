@@ -12,7 +12,7 @@
 Este documento define o **plano de implementação unificado** do protótipo web do **ArenaHub** — sistema de cadastro de quadras esportivas e agendamento de horários.
 
 O plano baseia-se em:
-1. **Os artefatos da disciplina:** requisitos (`Engenharia_Requisitos_Rachas.pptx.pdf`) e decisões arquiteturais (`Projeto Arquitetural TSI 2026.2.pdf` — ADR-001 e Modelo C4).
+1. **O pacote de contexto padronizado em `/docs`:** histórias priorizadas (`historias-escopo.md`), decisões arquiteturais (`adrs/`), diagramas C4 (`c4/diagramas-c4.md`) e contrato da API (`api-contract.md`).
 2. **O modelo de domínio refinado:** entidades, invariantes de negócio, catálogo de quadras, fluxo Atleta/Proprietário e design system **Athletic Modernist**, implementados na stack web/relacional exigida pela disciplina.
 
 ### Stack e Infraestrutura (Planos Gratuitos)
@@ -198,7 +198,7 @@ Reaproveitando o sistema **Athletic Modernist** do projeto:
 
 ## 7. Roteiro Incremental nas 8 Etapas da Disciplina
 
-1. **Etapa 1 — Pacote de Contexto (`/docs`):** Finalizar `api-contract.md`, `adrs/ADR-001` e `ADR-002`, e diagramas C4 em Mermaid.
+1. **Etapa 1 — Pacote de Contexto (`/docs`) [Concluída]:** Histórias priorizadas (`historias-escopo.md`), `api-contract.md`, `adrs/ADR-001` e `ADR-002`, diagramas C4 (`c4/diagramas-c4.md`), pastas base (`/backend`, `/frontend`) e `README.md`.
 2. **Etapa 2 — Esqueleto Ambulante:** Subir PostgreSQL no Neon, backend mínimo com `GET /health` (`SELECT 1`) + CORS no Render, e página de status (`API OK · Banco OK`) na Vercel, com `.env.example` nos dois lados.
 3. **Etapa 3 — Guia de Código:** Criar `AGENTS.md` na raiz com regras das 4 camadas, Clean Code, limites de tamanho/parâmetros, template fixo de prompt e configurar ESLint + Prettier passando sem erros no esqueleto.
 4. **Etapa 4 — Banco de Dados:** Criar `schema.prisma`, aplicar migrations no Neon, rodar `prisma/seed.ts` (usuários, 6 quadras de Maceió e 2 reservas de teste) e exportar o DER em `docs/der.md`.
