@@ -60,9 +60,7 @@ export function App() {
         {!loading && result?.ok && (
           <div className="status-box status-box--ok" role="status" aria-live="polite">
             <p className="status-headline">{result.message}</p>
-            <p className="status-meta">
-              Tempo de resposta: {formatDuration(result.elapsedMs)}
-            </p>
+            <p className="status-meta">Tempo de resposta: {formatDuration(result.elapsedMs)}</p>
           </div>
         )}
 

@@ -4,5 +4,5 @@ import { env } from './config/env';
 const app = createApp();
 
 app.listen(env.port, () => {
-  console.log(`ArenaHub API running on port ${env.port}`);
+  console.info(`ArenaHub API running on port ${env.port}`);
 });

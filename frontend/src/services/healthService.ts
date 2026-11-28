@@ -12,19 +12,47 @@ interface HealthPayload {
   database?: string;
 }
 
+function buildFailureResult(message: string, elapsedMs: number, apiOk = false): HealthResult {
+  return {
+    ok: false,
+    apiOk,
+    databaseOk: false,
+    elapsedMs,
+    message,
+  };
+}
+
+function parseHealthResponse(
+  responseOk: boolean,
+  data: HealthPayload,
+  elapsedMs: number,
+): HealthResult {
+  const apiOk = data.api === 'ok';
+  const databaseOk = responseOk && data.database === 'ok';
+
+  if (apiOk && databaseOk) {
+    return {
+      ok: true,
+      apiOk: true,
+      databaseOk: true,
+      elapsedMs,
+      message: 'API OK · Banco OK',
+    };
+  }
+
+  const errorMessage = apiOk
+    ? 'API respondeu, mas o banco de dados está indisponível (HTTP 503).'
+    : 'Resposta inesperada do endpoint /health.';
+
+  return buildFailureResult(errorMessage, elapsedMs, apiOk);
+}
+
 export async function checkHealth(): Promise<HealthResult> {
-  const rawBaseUrl = import.meta.env.VITE_API_URL?.trim() ?? '';
-  const baseUrl = rawBaseUrl.replace(/\/+$/, '');
+  const baseUrl = (import.meta.env.VITE_API_URL?.trim() ?? '').replace(/\/+$/, '');
   const startedAt = performance.now();
 
   if (!baseUrl) {
-    return {
-      ok: false,
-      apiOk: false,
-      databaseOk: false,
-      elapsedMs: 0,
-      message: 'Variável de ambiente VITE_API_URL não configurada.',
-    };
+    return buildFailureResult('Variável de ambiente VITE_API_URL não configurada.', 0);
   }
 
   try {
@@ -35,36 +63,12 @@ export async function checkHealth(): Promise<HealthResult> {
     const elapsedMs = Math.round(performance.now() - startedAt);
     const data = (await response.json()) as HealthPayload;
 
-    const apiOk = data.api === 'ok';
-    const databaseOk = response.ok && data.database === 'ok';
-
-    if (apiOk && databaseOk) {
-      return {
-        ok: true,
-        apiOk: true,
-        databaseOk: true,
-        elapsedMs,
-        message: 'API OK · Banco OK',
-      };
-    }
-
-    return {
-      ok: false,
-      apiOk,
-      databaseOk: false,
-      elapsedMs,
-      message: apiOk
-        ? 'API respondeu, mas o banco de dados está indisponível (HTTP 503).'
-        : 'Resposta inesperada do endpoint /health.',
-    };
+    return parseHealthResponse(response.ok, data, elapsedMs);
   } catch {
     const elapsedMs = Math.round(performance.now() - startedAt);
-    return {
-      ok: false,
-      apiOk: false,
-      databaseOk: false,
+    return buildFailureResult(
+      'Não foi possível conectar à API. Verifique a URL ou o CORS.',
       elapsedMs,
-      message: 'Não foi possível conectar à API. Verifique a URL ou o CORS.',
-    };
+    );
   }
 }
