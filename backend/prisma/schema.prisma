@@ -6,3 +6,61 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+enum Sport {
+  FUTSAL
+  SOCIETY
+  VOLLEYBALL
+  BEACH_TENNIS
+  BASKETBALL
+
+  @@map("sport")
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  fullName     String    @map("full_name") @db.VarChar(120)
+  email        String    @unique @db.VarChar(255)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ownedCourts  Court[]
+  bookings     Booking[]
+
+  @@map("users")
+}
+
+model Court {
+  id                  String    @id @default(uuid()) @db.VarChar(64)
+  ownerId             String    @map("owner_id") @db.Uuid
+  name                String    @db.VarChar(120)
+  sport               Sport
+  address             String    @db.VarChar(255)
+  pricePerHourInCents Int       @map("price_per_hour_in_cents")
+  imageUrl            String    @default("") @map("image_url") @db.VarChar(512)
+  openingHour         Int       @default(8) @map("opening_hour")
+  closingHour         Int       @default(22) @map("closing_hour")
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  owner               User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  bookings            Booking[]
+
+  @@index([ownerId], map: "courts_owner_id_idx")
+  @@index([sport], map: "courts_sport_idx")
+  @@map("courts")
+}
+
+model Booking {
+  id              String   @id @default(uuid()) @db.Uuid
+  courtId         String   @map("court_id") @db.VarChar(64)
+  userId          String   @map("user_id") @db.Uuid
+  start           DateTime @db.Timestamptz(3)
+  durationMinutes Int      @default(60) @map("duration_minutes")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  court           Court    @relation(fields: [courtId], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([courtId, start], map: "bookings_court_id_start_key")
+  @@index([userId, start], map: "bookings_user_id_start_idx")
+  @@map("bookings")
+}

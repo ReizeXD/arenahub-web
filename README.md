@@ -23,6 +23,7 @@ arennahub-web/
 * [Plano de Implementação](docs/plano-de-implementacao.md)
 * [Histórias de Usuário do Escopo](docs/historias-escopo.md)
 * [Contrato da API](docs/api-contract.md)
+* [Diagrama Entidade-Relacionamento (DER)](docs/der.md)
 * [Diagramas C4](docs/c4/diagramas-c4.md)
 * [ADR-001: Estilo Arquitetural em Monolito em Camadas](docs/adrs/ADR-001-estilo-arquitetural.md)
 * [ADR-002: Adaptação de Infraestrutura para Planos Gratuitos](docs/adrs/ADR-002-adaptacao-prototipo-free-tier.md)
@@ -35,3 +36,27 @@ arennahub-web/
 
 > **Nota sobre o plano gratuito do Render:** O backend hiberna após períodos sem acesso; a primeira requisição após hibernação pode levar cerca de 1 minuto (~30–60 s) para responder (com a instância já ativa, a resposta fica em torno de 300–500 ms).  
 > **Nota para navegadores com bloqueadores (ex.: Brave Shields):** caso o navegador bloqueie requisições para `*.onrender.com` com `ERR_BLOCKED_BY_CLIENT`, desative o bloqueador para o domínio da aplicação.
+
+## Banco de Dados (Migrations e Seeds)
+
+Dentro de `backend/`, configure seu `.env` a partir de `.env.example` com a string de conexão do PostgreSQL (Neon) e execute:
+
+```bash
+npm install
+npm run db:setup
+```
+
+Esse comando aplica as migrations versionadas (`prisma migrate deploy`) e popula o banco com dados fictícios de demonstração (2 contas de teste, 6 quadras e 2 reservas de exemplo).
+
+### Créditos das Imagens dos Seeds
+
+As imagens padrão das quadras de demonstração vêm do Wikimedia Commons sob licenças abertas:
+
+| Quadra | Autoria | Licença | Arquivo |
+| :--- | :--- | :--- | :--- |
+| Arena Benedito Bentes | Velvet | CC BY-SA 4.0 | [Bondues beach volley aerodrome.jpg](https://commons.wikimedia.org/wiki/File:Bondues_beach_volley_aerodrome.jpg) |
+| Arena Jatiúca | bakiraj | CC BY-SA 4.0 | [Football match at night from sideline.jpg](https://commons.wikimedia.org/wiki/File:Football_match_at_night_from_sideline.jpg) |
+| Beach Club Ponta Verde | E. C. Kropp Co., Milwaukee | Domínio público | [Miami Beach - Tennis Courts 01.jpg](https://commons.wikimedia.org/wiki/File:Miami_Beach_-_Tennis_Courts_01.jpg) |
+| Ginásio Farol | Orderinchaos | CC BY-SA 4.0 | [Hamersley indoor basketball court 1.jpg](https://commons.wikimedia.org/wiki/File:Hamersley_indoor_basketball_court_1.jpg) |
+| Quadra Pajuçara | Globetrotter19 | CC BY-SA 4.0 | [Halle, Inneres, Sportstrasse, 2026 Rácalmás.jpg](https://commons.wikimedia.org/wiki/File:Halle,_Inneres,_Sportstrasse,_2026_R%C3%A1calm%C3%A1s.jpg) |
+| Society Cruz das Almas | Martin Addison | CC BY-SA 2.0 | [Football Under Floodlights - geograph.org.uk - 619765.jpg](https://commons.wikimedia.org/wiki/File:Football_Under_Floodlights_-_geograph.org.uk_-_619765.jpg) |

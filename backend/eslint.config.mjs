@@ -10,7 +10,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['src/**/*.ts', 'tests/**/*.ts'],
+    files: ['src/**/*.ts', 'prisma/**/*.ts', 'tests/**/*.ts'],
     languageOptions: {
       globals: globals.node,
     },
