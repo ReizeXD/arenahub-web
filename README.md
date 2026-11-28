@@ -30,7 +30,8 @@ arennahub-web/
 
 ## URLs Publicadas
 
-* **Frontend (Vercel):** *A definir na Etapa 2*
-* **Backend (Render):** *A definir na Etapa 2* (`GET /health`)
+* **Frontend (Vercel):** https://arenahub-web.vercel.app
+* **Backend (Render):** https://arenahub-web.onrender.com ([`GET /health`](https://arenahub-web.onrender.com/health))
 
-> **Nota sobre o plano gratuito do Render:** O backend hiberna após períodos sem acesso; a primeira requisição após hibernação pode levar cerca de 1 minuto.
+> **Nota sobre o plano gratuito do Render:** O backend hiberna após períodos sem acesso; a primeira requisição após hibernação pode levar cerca de 1 minuto (~30–60 s) para responder (com a instância já ativa, a resposta fica em torno de 300–500 ms).  
+> **Nota para navegadores com bloqueadores (ex.: Brave Shields):** caso o navegador bloqueie requisições para `*.onrender.com` com `ERR_BLOCKED_BY_CLIENT`, desative o bloqueador para o domínio da aplicação.

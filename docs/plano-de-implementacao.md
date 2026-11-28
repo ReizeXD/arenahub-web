@@ -199,7 +199,7 @@ Reaproveitando o sistema **Athletic Modernist** do projeto:
 ## 7. Roteiro Incremental nas 8 Etapas da Disciplina
 
 1. **Etapa 1 — Pacote de Contexto (`/docs`) [Concluída]:** Histórias priorizadas (`historias-escopo.md`), `api-contract.md`, `adrs/ADR-001` e `ADR-002`, diagramas C4 (`c4/diagramas-c4.md`), pastas base (`/backend`, `/frontend`) e `README.md`.
-2. **Etapa 2 — Esqueleto Ambulante:** Subir PostgreSQL no Neon, backend mínimo com `GET /health` (`SELECT 1`) + CORS no Render, e página de status (`API OK · Banco OK`) na Vercel, com `.env.example` nos dois lados.
+2. **Etapa 2 — Esqueleto Ambulante [Concluída]:** PostgreSQL no Neon, backend mínimo com `GET /health` (`SELECT 1`) + CORS no Render (`https://arenahub-web.vercel.app`), página de status (`API OK · Banco OK`) na Vercel e `.env.example` nos dois lados.
 3. **Etapa 3 — Guia de Código:** Criar `AGENTS.md` na raiz com regras das 4 camadas, Clean Code, limites de tamanho/parâmetros, template fixo de prompt e configurar ESLint + Prettier passando sem erros no esqueleto.
 4. **Etapa 4 — Banco de Dados:** Criar `schema.prisma`, aplicar migrations no Neon, rodar `prisma/seed.ts` (usuários, 6 quadras de Maceió e 2 reservas de teste) e exportar o DER em `docs/der.md`.
 5. **Etapa 5 — Backend (um endpoint por vez com testes):**
