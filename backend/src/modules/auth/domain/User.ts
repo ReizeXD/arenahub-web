@@ -15,15 +15,11 @@ export interface PublicUserDTO {
   email: string;
 }
 
-export type PublicUser = PublicUserDTO;
-
 export interface CreateUserDTO {
   fullName: string;
   email: string;
   passwordHash: string;
 }
-
-export type CreateUserRecord = CreateUserDTO;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -34,8 +30,6 @@ export function toPublicUserDTO(user: User): PublicUserDTO {
     email: user.email,
   };
 }
-
-export const toPublicUser = toPublicUserDTO;
 
 export function validateFullName(fullName: string): string {
   const trimmed = fullName.trim();
