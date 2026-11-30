@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { EmailAlreadyInUseError } from '../../src/modules/auth/domain/AuthErrors';
-import { CreateUserRecord, User } from '../../src/modules/auth/domain/User';
+import { CreateUserDTO, User } from '../../src/modules/auth/domain/User';
 import { UserRepository } from '../../src/modules/auth/domain/UserRepository';
 
 export class InMemoryUserRepository implements UserRepository {
@@ -14,7 +14,7 @@ export class InMemoryUserRepository implements UserRepository {
     return this.users.find((user) => user.id === id) ?? null;
   }
 
-  async create(data: CreateUserRecord): Promise<User> {
+  async create(data: CreateUserDTO): Promise<User> {
     const duplicate = await this.findByEmail(data.email);
     if (duplicate) {
       throw new EmailAlreadyInUseError();

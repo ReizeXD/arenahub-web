@@ -48,6 +48,7 @@ Cada módulo (`auth`, `courts`, `bookings`) é dividido estritamente em quatro c
 * **Código e identificadores em inglês:** variáveis e funções em `camelCase`; classes, interfaces, types e componentes React em `PascalCase`; constantes globais e códigos de erro em `UPPER_SNAKE_CASE`.
 * **Banco de dados (PostgreSQL/Prisma):** tabelas e colunas no banco em `snake_case` via `@@map` e `@map` (ex.: `price_per_hour_in_cents`), mapeadas para propriedades `camelCase` no TypeScript.
 * **Nomes do domínio:** usar o vocabulário exato do projeto (`user`, `court`, `booking`, `openingHour`, `closingHour`, `pricePerHourInCents`, `sport`, `ownerId`). Evitar abreviações obscuras (`usr`, `dt`, `qtd`, `resData`).
+* **DTOs e contratos de transferência:** objetos de transferência de dados (seja de entrada, saída ou persistência) devem terminar obrigatoriamente com o sufixo `DTO` em maiúsculo (ex.: `RegisterInputDTO`, `AuthResponseDTO`, `PublicUserDTO`, `CreateUserDTO`).
 * **Mensagens para o usuário:** todos os textos de interface e mensagens de erro da API devem estar em **português**, idênticos aos definidos em `docs/api-contract.md`.
 
 ---

@@ -1,17 +1,24 @@
-import { PublicUser } from '../domain/User';
+import { PublicUserDTO } from '../domain/User';
 
-export interface RegisterInput {
+export interface RegisterInputDTO {
   fullName: string;
   email: string;
   password: string;
 }
 
-export interface LoginInput {
+export type RegisterInput = RegisterInputDTO;
+
+export interface LoginInputDTO {
   email: string;
   password: string;
 }
 
-export interface AuthResponse {
+export type LoginInput = LoginInputDTO;
+
+export interface AuthResponseDTO {
   token: string;
-  user: PublicUser;
+  user: PublicUserDTO;
 }
+
+export type AuthResponse = AuthResponseDTO;
+export type { PublicUserDTO };

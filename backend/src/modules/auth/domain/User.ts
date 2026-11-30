@@ -9,27 +9,33 @@ export interface User {
   updatedAt: Date;
 }
 
-export interface PublicUser {
+export interface PublicUserDTO {
   id: string;
   fullName: string;
   email: string;
 }
 
-export interface CreateUserRecord {
+export type PublicUser = PublicUserDTO;
+
+export interface CreateUserDTO {
   fullName: string;
   email: string;
   passwordHash: string;
 }
 
+export type CreateUserRecord = CreateUserDTO;
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function toPublicUser(user: User): PublicUser {
+export function toPublicUserDTO(user: User): PublicUserDTO {
   return {
     id: user.id,
     fullName: user.fullName,
     email: user.email,
   };
 }
+
+export const toPublicUser = toPublicUserDTO;
 
 export function validateFullName(fullName: string): string {
   const trimmed = fullName.trim();

@@ -1,6 +1,6 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { EmailAlreadyInUseError } from '../domain/AuthErrors';
-import { CreateUserRecord, User } from '../domain/User';
+import { CreateUserDTO, User } from '../domain/User';
 import { UserRepository } from '../domain/UserRepository';
 
 export class PrismaUserRepository implements UserRepository {
@@ -14,7 +14,7 @@ export class PrismaUserRepository implements UserRepository {
     return this.prisma.user.findUnique({ where: { id } });
   }
 
-  async create(data: CreateUserRecord): Promise<User> {
+  async create(data: CreateUserDTO): Promise<User> {
     try {
       return await this.prisma.user.create({ data });
     } catch (error: unknown) {
