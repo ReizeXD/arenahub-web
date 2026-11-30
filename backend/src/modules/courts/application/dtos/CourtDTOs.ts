@@ -1,0 +1,28 @@
+import { AvailabilitySlotDTO } from '../../domain/AvailabilitySlot';
+import { CourtDTO, CourtFilterDTO, Sport } from '../../domain/Court';
+
+export type { AvailabilitySlotDTO, CourtDTO, CourtFilterDTO };
+
+export interface ListCourtsInputDTO {
+  sport?: Sport;
+  query?: string;
+}
+
+export interface ListCourtsOutputDTO {
+  courts: CourtDTO[];
+}
+
+export interface GetCourtByIdOutputDTO {
+  court: CourtDTO;
+}
+
+export interface GetCourtAvailabilityInputDTO {
+  courtId: string;
+  date: string;
+}
+
+export interface GetCourtAvailabilityOutputDTO {
+  courtId: string;
+  date: string;
+  slots: AvailabilitySlotDTO[];
+}
