@@ -1,10 +1,17 @@
 import cors from 'cors';
-import express, { Express } from 'express';
+import express, { Express, Router } from 'express';
 import { env } from './config/env';
+import { createAuthModule } from './modules/auth/auth.module';
 import { healthRouter } from './modules/health/health.routes';
+import { errorMiddleware } from './shared/http/errorMiddleware';
 
-export function createApp(): Express {
+export interface AppModules {
+  authRouter?: Router;
+}
+
+export function createApp(modules?: AppModules): Express {
   const app = express();
+  const authRouter = modules?.authRouter ?? createAuthModule().authRouter;
 
   app.use(
     cors({
@@ -16,6 +23,8 @@ export function createApp(): Express {
 
   app.use(express.json());
   app.use(healthRouter);
+  app.use(authRouter);
+  app.use(errorMiddleware);
 
   return app;
 }
