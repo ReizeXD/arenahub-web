@@ -9,16 +9,79 @@ function navLinkClass(isActive: boolean): string {
 }
 
 function isCatalogActive(pathname: string, isAuthenticated: boolean, mode: AppMode): boolean {
+  if (pathname === '/courts/mine' || pathname === '/courts/new') {
+    return false;
+  }
   if (pathname === '/courts' || pathname.startsWith('/courts/')) {
     return true;
   }
   return pathname === '/' && (!isAuthenticated || mode === 'athlete');
 }
 
+interface NavLinksProps {
+  pathname: string;
+  isAuthenticated: boolean;
+  mode: AppMode;
+}
+
+function NavLinks({ pathname, isAuthenticated, mode }: NavLinksProps) {
+  if (!isAuthenticated) {
+    return (
+      <>
+        <Link to="/courts" className={navLinkClass(isCatalogActive(pathname, false, mode))}>
+          Quadras
+        </Link>
+        <Link to="/status" className={navLinkClass(pathname === '/status')}>
+          Status
+        </Link>
+      </>
+    );
+  }
+
+  if (mode === 'owner') {
+    const isMineActive = pathname === '/courts/mine' || pathname === '/';
+    return (
+      <>
+        <Link to="/courts/mine" className={navLinkClass(isMineActive)}>
+          Minhas Quadras
+        </Link>
+        <Link to="/courts/new" className={navLinkClass(pathname === '/courts/new')}>
+          Nova Quadra
+        </Link>
+        <Link to="/courts" className={navLinkClass(isCatalogActive(pathname, true, mode))}>
+          Catálogo
+        </Link>
+        <Link to="/status" className={navLinkClass(pathname === '/status')}>
+          Status
+        </Link>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Link to="/courts" className={navLinkClass(isCatalogActive(pathname, true, mode))}>
+        Quadras
+      </Link>
+      <Link to="/bookings" className={navLinkClass(pathname === '/bookings')}>
+        Meus Agendamentos
+      </Link>
+      <Link to="/status" className={navLinkClass(pathname === '/status')}>
+        Status
+      </Link>
+    </>
+  );
+}
+
 export function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const { mode, setMode } = useAppMode();
   const { pathname, navigate } = useRouter();
+
+  const handleSelectMode = (nextMode: AppMode) => {
+    setMode(nextMode);
+    navigate(nextMode === 'owner' ? '/courts/mine' : '/courts');
+  };
 
   const handleLogout = () => {
     logout();
@@ -41,7 +104,7 @@ export function Navbar() {
               type="button"
               className={mode === 'athlete' ? 'mode-pill mode-pill--active' : 'mode-pill'}
               aria-pressed={mode === 'athlete'}
-              onClick={() => setMode('athlete')}
+              onClick={() => handleSelectMode('athlete')}
             >
               Modo Atleta
             </button>
@@ -49,7 +112,7 @@ export function Navbar() {
               type="button"
               className={mode === 'owner' ? 'mode-pill mode-pill--active' : 'mode-pill'}
               aria-pressed={mode === 'owner'}
-              onClick={() => setMode('owner')}
+              onClick={() => handleSelectMode('owner')}
             >
               Modo Proprietário
             </button>
@@ -57,22 +120,7 @@ export function Navbar() {
         )}
 
         <div className="nav-actions">
-          <Link
-            to="/courts"
-            className={navLinkClass(isCatalogActive(pathname, isAuthenticated, mode))}
-          >
-            Quadras
-          </Link>
-
-          {isAuthenticated && (
-            <Link to="/bookings" className={navLinkClass(pathname === '/bookings')}>
-              Meus Agendamentos
-            </Link>
-          )}
-
-          <Link to="/status" className={navLinkClass(pathname === '/status')}>
-            Status
-          </Link>
+          <NavLinks pathname={pathname} isAuthenticated={isAuthenticated} mode={mode} />
 
           {isAuthenticated ? (
             <>
