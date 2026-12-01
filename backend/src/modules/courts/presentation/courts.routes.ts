@@ -1,12 +1,16 @@
-import { Router } from 'express';
+import { RequestHandler, Router } from 'express';
 import { asyncHandler } from '../../../shared/http/asyncHandler';
 import { CourtsController } from './courts.controller';
 
-export function createCourtsRouter(controller: CourtsController): Router {
+export function createCourtsRouter(
+  controller: CourtsController,
+  authMiddleware: RequestHandler,
+): Router {
   const router = Router();
 
   router.get('/courts', asyncHandler(controller.list));
-  // Nota (AGENTS.md / api-contract): GET /courts/mine (HU-05) deve ser registrada antes de /courts/:id.
+  router.get('/courts/mine', authMiddleware, asyncHandler(controller.listMine));
+  router.post('/courts', authMiddleware, asyncHandler(controller.create));
   router.get('/courts/:id/availability', asyncHandler(controller.availability));
   router.get('/courts/:id', asyncHandler(controller.getById));
 

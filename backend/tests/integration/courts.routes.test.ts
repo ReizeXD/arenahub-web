@@ -1,10 +1,14 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app';
+import { createAuthModule } from '../../src/modules/auth/auth.module';
+import { BcryptPasswordHasher } from '../../src/modules/auth/infrastructure/BcryptPasswordHasher';
+import { JwtTokenService } from '../../src/modules/auth/infrastructure/JwtTokenService';
 import { createCourtsModule } from '../../src/modules/courts/courts.module';
 import { Court } from '../../src/modules/courts/domain/Court';
 import { InMemoryCourtBookedSlotReader } from '../support/InMemoryCourtBookedSlotReader';
 import { InMemoryCourtRepository } from '../support/InMemoryCourtRepository';
+import { InMemoryUserRepository } from '../support/InMemoryUserRepository';
 
 const CREATED_AT = new Date('2026-11-28T00:00:00.000Z');
 
@@ -37,21 +41,48 @@ const FIXTURE_COURTS: Court[] = [
   },
 ];
 
-function createTestApp() {
+function createTestApp(initialCourts: Court[] = FIXTURE_COURTS) {
+  const userRepository = new InMemoryUserRepository();
+  const tokenService = new JwtTokenService('integration-courts-secret', '1h');
+  const { authRouter, authMiddleware } = createAuthModule({
+    userRepository,
+    passwordHasher: new BcryptPasswordHasher(4),
+    tokenService,
+  });
+
+  const courtRepository = new InMemoryCourtRepository(initialCourts);
   const { courtsRouter } = createCourtsModule({
-    courtRepository: new InMemoryCourtRepository(FIXTURE_COURTS),
+    courtRepository,
     bookedSlotReader: new InMemoryCourtBookedSlotReader([
       { courtId: 'jatiuca', start: new Date('2026-11-28T09:00:00.000Z') },
     ]),
+    authMiddleware,
     clock: () => new Date('2026-11-28T08:30:00.000Z'),
   });
 
-  return createApp({ courtsRouter });
+  return { app: createApp({ authRouter, courtsRouter }), courtRepository };
+}
+
+async function registerUser(
+  app: ReturnType<typeof createApp>,
+  email: string,
+  fullName = 'Dono Teste',
+): Promise<{ token: string; userId: string }> {
+  const response = await request(app).post('/auth/register').send({
+    fullName,
+    email,
+    password: 'Password1',
+  });
+
+  return {
+    token: response.body.token as string,
+    userId: response.body.user.id as string,
+  };
 }
 
 describe('Courts read HTTP endpoints (HU-02)', () => {
   it('GET /courts lists courts and filters by sport and q', async () => {
-    const app = createTestApp();
+    const { app } = createTestApp();
 
     const all = await request(app).get('/courts');
     expect(all.status).toBe(200);
@@ -72,7 +103,7 @@ describe('Courts read HTTP endpoints (HU-02)', () => {
   });
 
   it('GET /courts/:id returns court details (200) or 404 COURT_NOT_FOUND', async () => {
-    const app = createTestApp();
+    const { app } = createTestApp();
 
     const found = await request(app).get('/courts/jatiuca');
     expect(found.status).toBe(200);
@@ -101,7 +132,7 @@ describe('Courts read HTTP endpoints (HU-02)', () => {
   });
 
   it('GET /courts/:id/availability returns 1h slots and validates query/court', async () => {
-    const app = createTestApp();
+    const { app } = createTestApp();
 
     const ok = await request(app).get('/courts/jatiuca/availability?date=2026-11-28');
     expect(ok.status).toBe(200);
@@ -141,5 +172,110 @@ describe('Courts read HTTP endpoints (HU-02)', () => {
     const missingCourt = await request(app).get('/courts/inexistente/availability?date=2026-11-28');
     expect(missingCourt.status).toBe(404);
     expect(missingCourt.body.error.code).toBe('COURT_NOT_FOUND');
+  });
+});
+
+describe('Courts owner HTTP endpoints (HU-05)', () => {
+  it('GET /courts/mine requires auth (401) and returns only owner courts (200)', async () => {
+    const { app } = createTestApp();
+
+    const unauthenticated = await request(app).get('/courts/mine');
+    expect(unauthenticated.status).toBe(401);
+
+    const owner1 = await registerUser(app, 'owner1@exemplo.com', 'Dono Um');
+    const owner2 = await registerUser(app, 'owner2@exemplo.com', 'Dono Dois');
+
+    await request(app).post('/courts').set('Authorization', `Bearer ${owner1.token}`).send({
+      name: 'Quadra do Dono 1',
+      sport: 'BEACH_TENNIS',
+      address: 'Rua das Palmeiras, 100',
+      pricePerHourInCents: 10000,
+      imageUrl: '',
+      openingHour: 8,
+      closingHour: 22,
+    });
+
+    const owner1Courts = await request(app)
+      .get('/courts/mine')
+      .set('Authorization', `Bearer ${owner1.token}`);
+    expect(owner1Courts.status).toBe(200);
+    expect(owner1Courts.body.courts).toHaveLength(1);
+    expect(owner1Courts.body.courts[0].name).toBe('Quadra do Dono 1');
+
+    const owner2Courts = await request(app)
+      .get('/courts/mine')
+      .set('Authorization', `Bearer ${owner2.token}`);
+    expect(owner2Courts.status).toBe(200);
+    expect(owner2Courts.body.courts).toEqual([]);
+  });
+
+  it('POST /courts validates input (400 / 422) and creates court (201) appearing in public and mine catalog', async () => {
+    const { app } = createTestApp([]);
+    const owner = await registerUser(app, 'proprietario@exemplo.com');
+
+    const unauthenticated = await request(app).post('/courts').send({});
+    expect(unauthenticated.status).toBe(401);
+
+    const invalidBody = await request(app)
+      .post('/courts')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        name: '',
+        sport: 'SOCIETY',
+      });
+    expect(invalidBody.status).toBe(400);
+    expect(invalidBody.body.error.code).toBe('VALIDATION_ERROR');
+
+    const invalidHours = await request(app)
+      .post('/courts')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        name: 'Arena Invalida',
+        sport: 'SOCIETY',
+        address: 'Rua Teste, 10',
+        pricePerHourInCents: 10000,
+        imageUrl: '',
+        openingHour: 22,
+        closingHour: 8,
+      });
+    expect(invalidHours.status).toBe(422);
+    expect(invalidHours.body).toEqual({
+      error: {
+        code: 'INVALID_COURT_DATA',
+        message: 'O horário de fechamento deve ser posterior ao de abertura.',
+      },
+    });
+
+    const created = await request(app)
+      .post('/courts')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        name: 'Arena Ponta Verde',
+        sport: 'BEACH_TENNIS',
+        address: 'Av. Dr. Antonio Gouveia, 145',
+        pricePerHourInCents: 12000,
+        imageUrl: '',
+        openingHour: 6,
+        closingHour: 22,
+      });
+    expect(created.status).toBe(201);
+    expect(created.body).toEqual({
+      court: {
+        id: expect.any(String),
+        ownerId: owner.userId,
+        name: 'Arena Ponta Verde',
+        sport: 'BEACH_TENNIS',
+        address: 'Av. Dr. Antonio Gouveia, 145',
+        pricePerHourInCents: 12000,
+        imageUrl: '',
+        openingHour: 6,
+        closingHour: 22,
+      },
+    });
+
+    const publicList = await request(app).get('/courts');
+    expect(publicList.status).toBe(200);
+    expect(publicList.body.courts).toHaveLength(1);
+    expect(publicList.body.courts[0].name).toBe('Arena Ponta Verde');
   });
 });

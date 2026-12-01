@@ -26,3 +26,22 @@ export interface GetCourtAvailabilityOutputDTO {
   date: string;
   slots: AvailabilitySlotDTO[];
 }
+
+export interface CreateCourtInputDTO {
+  ownerId: string;
+  name: string;
+  sport: Sport;
+  address: string;
+  pricePerHourInCents: number;
+  imageUrl?: string;
+  openingHour: number;
+  closingHour: number;
+}
+
+export interface CreateCourtOutputDTO {
+  court: CourtDTO;
+}
+
+export interface ListOwnerCourtsOutputDTO {
+  courts: CourtDTO[];
+}

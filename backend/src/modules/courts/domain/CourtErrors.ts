@@ -19,3 +19,13 @@ export class InvalidAvailabilityDateError extends DomainError {
     });
   }
 }
+
+export class InvalidCourtDataError extends DomainError {
+  constructor(message = 'Dados da quadra inválidos.') {
+    super({
+      code: 'INVALID_COURT_DATA',
+      message,
+      statusCode: 422,
+    });
+  }
+}
