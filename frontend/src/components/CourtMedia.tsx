@@ -6,18 +6,27 @@ export interface CourtMediaProps {
   name: string;
   sport: Sport;
   imageUrl: string;
-  variant?: 'card' | 'detail';
+  variant?: 'card' | 'detail' | 'compact';
+}
+
+function resolveMediaContainerClass(variant: CourtMediaProps['variant']): string {
+  if (variant === 'detail') {
+    return 'court-media court-media--detail';
+  }
+  if (variant === 'compact') {
+    return 'court-media court-media--compact';
+  }
+  return 'court-media';
 }
 
 export function CourtMedia({ name, sport, imageUrl, variant = 'card' }: CourtMediaProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const trimmedUrl = imageUrl.trim();
   const showFallback = !trimmedUrl || failedUrl === trimmedUrl;
-  const containerClass = variant === 'detail' ? 'court-media court-media--detail' : 'court-media';
 
   return (
     <div
-      className={containerClass}
+      className={resolveMediaContainerClass(variant)}
       style={showFallback ? { background: SPORT_GRADIENTS[sport] } : undefined}
     >
       {!showFallback ? (

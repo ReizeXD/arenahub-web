@@ -1,4 +1,4 @@
-import { AvailabilitySlotDTO, Sport } from '../types/api';
+import { AvailabilitySlotDTO, Sport, UserBookingItemDTO } from '../types/api';
 
 export const ALL_SPORTS: readonly Sport[] = [
   'FUTSAL',
@@ -58,4 +58,35 @@ export function formatDatePtBr(dateYmd: string): string {
 export function formatSlotInterval(slot: AvailabilitySlotDTO): string {
   const endHour = String(new Date(slot.end).getUTCHours()).padStart(2, '0');
   return `${slot.label} – ${endHour}:00`;
+}
+
+export function formatIsoDatePtBr(isoDateTime: string): string {
+  const dateYmd = new Date(isoDateTime).toISOString().slice(0, 10);
+  return formatDatePtBr(dateYmd);
+}
+
+function formatUtcTime(isoDateTime: string): string {
+  const date = new Date(isoDateTime);
+  const hours = String(date.getUTCHours()).padStart(2, '0');
+  const minutes = String(date.getUTCMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}`;
+}
+
+export function formatBookingInterval(startIso: string, endIso: string): string {
+  return `${formatUtcTime(startIso)} – ${formatUtcTime(endIso)}`;
+}
+
+export function splitAndSortBookings(bookings: UserBookingItemDTO[]): {
+  upcoming: UserBookingItemDTO[];
+  past: UserBookingItemDTO[];
+} {
+  const upcoming = bookings
+    .filter((item) => !item.isPast)
+    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+
+  const past = bookings
+    .filter((item) => item.isPast)
+    .sort((a, b) => Date.parse(b.start) - Date.parse(a.start));
+
+  return { upcoming, past };
 }
