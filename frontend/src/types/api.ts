@@ -116,3 +116,13 @@ export interface CreateBookingResponseDTO {
 export interface UserBookingsResponseDTO {
   bookings: UserBookingItemDTO[];
 }
+
+export interface CreateCourtInputDTO {
+  name: string;
+  sport: Sport;
+  address: string;
+  pricePerHourInCents: number;
+  imageUrl: string;
+  openingHour: number;
+  closingHour: number;
+}

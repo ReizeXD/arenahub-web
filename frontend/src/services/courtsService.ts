@@ -4,6 +4,7 @@ import {
   CourtDetailResponseDTO,
   CourtFiltersDTO,
   CourtsListResponseDTO,
+  CreateCourtInputDTO,
 } from '../types/api';
 import { apiRequest } from './apiClient';
 
@@ -39,4 +40,21 @@ export async function getCourtAvailability(
     `/courts/${encodedId}/availability?date=${encodedDate}`,
     { method: 'GET' },
   );
+}
+
+export async function listMyCourts(): Promise<CourtDTO[]> {
+  const data = await apiRequest<CourtsListResponseDTO>('/courts/mine', {
+    method: 'GET',
+    auth: true,
+  });
+  return data.courts;
+}
+
+export async function createCourt(input: CreateCourtInputDTO): Promise<CourtDTO> {
+  const data = await apiRequest<CourtDetailResponseDTO>('/courts', {
+    method: 'POST',
+    body: input,
+    auth: true,
+  });
+  return data.court;
 }

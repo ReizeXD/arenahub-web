@@ -9,10 +9,11 @@ import { AuthProvider } from './context/AuthProvider';
 import { useRouter } from './context/routerContext';
 import { RouterProvider } from './context/RouterProvider';
 import { CourtDetailPage } from './pages/CourtDetailPage';
+import { CourtFormPage } from './pages/CourtFormPage';
 import { CourtsListPage } from './pages/CourtsListPage';
-import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
+import { MyCourtsPage } from './pages/MyCourtsPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { StatusPage } from './pages/StatusPage';
 import { AppMode } from './types/api';
@@ -41,6 +42,22 @@ function extractCourtIdFromPath(pathname: string): string | null {
   return segment;
 }
 
+function renderProtectedRoute(pathname: string, isAuthenticated: boolean) {
+  if (pathname === '/bookings') {
+    return isAuthenticated ? <MyBookingsPage /> : <RedirectEffect to="/login" />;
+  }
+
+  if (pathname === '/courts/mine') {
+    return isAuthenticated ? <MyCourtsPage /> : <RedirectEffect to="/login" />;
+  }
+
+  if (pathname === '/courts/new') {
+    return isAuthenticated ? <CourtFormPage /> : <RedirectEffect to="/login" />;
+  }
+
+  return null;
+}
+
 function renderRoute(pathname: string, isAuthenticated: boolean, mode: AppMode) {
   if (pathname === '/login') {
     return isAuthenticated ? <RedirectEffect to="/" /> : <LoginPage />;
@@ -54,8 +71,9 @@ function renderRoute(pathname: string, isAuthenticated: boolean, mode: AppMode) 
     return <StatusPage />;
   }
 
-  if (pathname === '/bookings') {
-    return isAuthenticated ? <MyBookingsPage /> : <RedirectEffect to="/login" />;
+  const protectedView = renderProtectedRoute(pathname, isAuthenticated);
+  if (protectedView) {
+    return protectedView;
   }
 
   if (pathname === '/courts') {
@@ -68,7 +86,7 @@ function renderRoute(pathname: string, isAuthenticated: boolean, mode: AppMode) 
   }
 
   if (isAuthenticated && mode === 'owner') {
-    return <HomePage />;
+    return <MyCourtsPage />;
   }
 
   return <CourtsListPage />;
