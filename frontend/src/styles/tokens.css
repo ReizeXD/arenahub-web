@@ -4,11 +4,19 @@
   --color-primary-fixed: #85f8c4;
   --color-surface: #f8f9ff;
   --color-surface-low: #eff4ff;
+  --color-surface-high: #e5eeff;
   --color-surface-card: #ffffff;
   --color-on-surface: #0b1c30;
   --color-on-surface-variant: #3d4a42;
   --color-outline-variant: #bccac0;
+  --color-success-bg: #e6f7ef;
   --color-error: #ba1a1a;
   --color-error-container: #ffdad6;
   --color-on-error-container: #93000a;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --shadow-card: 0 8px 24px rgba(11, 28, 48, 0.06);
+  --container-max: 1120px;
 }
