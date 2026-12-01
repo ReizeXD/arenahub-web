@@ -17,7 +17,9 @@ export function createApp(modules?: AppModules): Express {
   const app = express();
   const defaultAuth = createAuthModule();
   const authRouter = modules?.authRouter ?? defaultAuth.authRouter;
-  const courtsRouter = modules?.courtsRouter ?? createCourtsModule().courtsRouter;
+  const courtsRouter =
+    modules?.courtsRouter ??
+    createCourtsModule({ authMiddleware: defaultAuth.authMiddleware }).courtsRouter;
   const bookingsRouter =
     modules?.bookingsRouter ??
     createBookingsModule({ authMiddleware: defaultAuth.authMiddleware }).bookingsRouter;

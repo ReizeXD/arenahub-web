@@ -1,8 +1,13 @@
-import { Router } from 'express';
+import { RequestHandler, Router } from 'express';
+import { env } from '../../config/env';
+import { createAuthMiddleware } from '../../shared/http/authMiddleware';
 import { prisma } from '../../shared/prisma';
+import { JwtTokenService } from '../auth/infrastructure/JwtTokenService';
+import { CreateCourtUseCase } from './application/use-cases/CreateCourtUseCase';
 import { GetCourtAvailabilityUseCase } from './application/use-cases/GetCourtAvailabilityUseCase';
 import { GetCourtByIdUseCase } from './application/use-cases/GetCourtByIdUseCase';
 import { ListCourtsUseCase } from './application/use-cases/ListCourtsUseCase';
+import { ListOwnerCourtsUseCase } from './application/use-cases/ListOwnerCourtsUseCase';
 import { CourtBookedSlotReader } from './domain/CourtBookedSlotReader';
 import { CourtRepository } from './domain/CourtRepository';
 import { PrismaCourtBookedSlotReader } from './infrastructure/PrismaCourtBookedSlotReader';
@@ -13,6 +18,7 @@ import { createCourtsRouter } from './presentation/courts.routes';
 export interface CourtsModuleOverrides {
   courtRepository?: CourtRepository;
   bookedSlotReader?: CourtBookedSlotReader;
+  authMiddleware?: RequestHandler;
   clock?: () => Date;
 }
 
@@ -24,6 +30,9 @@ export interface CourtsModule {
 export function createCourtsModule(overrides?: CourtsModuleOverrides): CourtsModule {
   const courtRepository = overrides?.courtRepository ?? new PrismaCourtRepository(prisma);
   const bookedSlotReader = overrides?.bookedSlotReader ?? new PrismaCourtBookedSlotReader(prisma);
+  const authMiddleware =
+    overrides?.authMiddleware ??
+    createAuthMiddleware(new JwtTokenService(env.jwtSecret, env.jwtExpiresIn));
 
   const listCourtsUseCase = new ListCourtsUseCase({ courtRepository });
   const getCourtByIdUseCase = new GetCourtByIdUseCase({ courtRepository });
@@ -32,14 +41,18 @@ export function createCourtsModule(overrides?: CourtsModuleOverrides): CourtsMod
     bookedSlotReader,
     clock: overrides?.clock,
   });
+  const listOwnerCourtsUseCase = new ListOwnerCourtsUseCase({ courtRepository });
+  const createCourtUseCase = new CreateCourtUseCase({ courtRepository });
 
   const controller = new CourtsController({
     listCourtsUseCase,
     getCourtByIdUseCase,
     getCourtAvailabilityUseCase,
+    listOwnerCourtsUseCase,
+    createCourtUseCase,
   });
 
-  const courtsRouter = createCourtsRouter(controller);
+  const courtsRouter = createCourtsRouter(controller, authMiddleware);
 
   return { courtsRouter, courtRepository };
 }

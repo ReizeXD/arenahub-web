@@ -1,4 +1,5 @@
-import { Court, CourtFilterDTO } from '../../src/modules/courts/domain/Court';
+import { randomUUID } from 'node:crypto';
+import { Court, CourtFilterDTO, CreateCourtRecordDTO } from '../../src/modules/courts/domain/Court';
 import { CourtRepository } from '../../src/modules/courts/domain/CourtRepository';
 
 function matchesQuery(court: Court, normalizedQuery: string): boolean {
@@ -32,5 +33,31 @@ export class InMemoryCourtRepository implements CourtRepository {
 
   async findById(id: string): Promise<Court | null> {
     return this.courts.find((court) => court.id === id) ?? null;
+  }
+
+  async findByOwnerId(ownerId: string): Promise<Court[]> {
+    return this.courts
+      .filter((court) => court.ownerId === ownerId)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  async create(data: CreateCourtRecordDTO): Promise<Court> {
+    const now = new Date();
+    const court: Court = {
+      id: randomUUID(),
+      ownerId: data.ownerId,
+      name: data.name,
+      sport: data.sport,
+      address: data.address,
+      pricePerHourInCents: data.pricePerHourInCents,
+      imageUrl: data.imageUrl ?? '',
+      openingHour: data.openingHour,
+      closingHour: data.closingHour,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    this.courts.push(court);
+    return court;
   }
 }
