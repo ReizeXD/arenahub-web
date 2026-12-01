@@ -2,16 +2,17 @@ import { useEffect } from 'react';
 import { ErrorBanner } from './components/ErrorBanner';
 import { LoadingState } from './components/LoadingState';
 import { Navbar } from './components/Navbar';
-import { AppModeProvider } from './context/AppModeProvider';
-import { AuthProvider } from './context/AuthProvider';
-import { useAuth } from './context/authContext';
-import { RouterProvider } from './context/RouterProvider';
-import { useRouter } from './context/routerContext';
 import { useAppMode } from './context/appModeContext';
+import { AppModeProvider } from './context/AppModeProvider';
+import { useAuth } from './context/authContext';
+import { AuthProvider } from './context/AuthProvider';
+import { useRouter } from './context/routerContext';
+import { RouterProvider } from './context/RouterProvider';
 import { CourtDetailPage } from './pages/CourtDetailPage';
 import { CourtsListPage } from './pages/CourtsListPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
+import { MyBookingsPage } from './pages/MyBookingsPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { StatusPage } from './pages/StatusPage';
 import { AppMode } from './types/api';
@@ -51,6 +52,10 @@ function renderRoute(pathname: string, isAuthenticated: boolean, mode: AppMode) 
 
   if (pathname === '/status') {
     return <StatusPage />;
+  }
+
+  if (pathname === '/bookings') {
+    return isAuthenticated ? <MyBookingsPage /> : <RedirectEffect to="/login" />;
   }
 
   if (pathname === '/courts') {

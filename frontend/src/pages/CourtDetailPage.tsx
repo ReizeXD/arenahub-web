@@ -125,6 +125,9 @@ function AvailabilitySection(props: AvailabilitySectionProps) {
       {props.bookingSuccess && (
         <div className="success-banner" role="status" aria-live="polite">
           <p className="success-banner-text">{props.bookingSuccess}</p>
+          <Link to="/bookings" className="text-link">
+            Ver em Meus Agendamentos
+          </Link>
         </div>
       )}
 

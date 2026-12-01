@@ -63,6 +63,13 @@ export function Navbar() {
           >
             Quadras
           </Link>
+
+          {isAuthenticated && (
+            <Link to="/bookings" className={navLinkClass(pathname === '/bookings')}>
+              Meus Agendamentos
+            </Link>
+          )}
+
           <Link to="/status" className={navLinkClass(pathname === '/status')}>
             Status
           </Link>

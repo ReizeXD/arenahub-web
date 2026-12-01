@@ -112,3 +112,7 @@ export interface CreateBookingInputDTO {
 export interface CreateBookingResponseDTO {
   booking: BookingDTO;
 }
+
+export interface UserBookingsResponseDTO {
+  bookings: UserBookingItemDTO[];
+}
