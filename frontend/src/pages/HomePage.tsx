@@ -16,29 +16,14 @@ function VisitorHero() {
           cadastrar e gerenciar suas próprias quadras como proprietário.
         </p>
         <div className="hub-actions">
-          <Link to="/register" className="primary-button">
-            Criar conta gratuita
+          <Link to="/courts" className="primary-button">
+            Explorar quadras
           </Link>
           <Link to="/login" className="secondary-button">
-            Já tenho conta · Entrar
+            Entrar
           </Link>
         </div>
       </section>
-
-      <div className="hub-grid">
-        <article className="hub-card">
-          <h2 className="hub-card-title">Modo Atleta</h2>
-          <p className="hub-card-text">
-            Filtre por modalidade, consulte horários livres de 1h e acompanhe seus próximos jogos.
-          </p>
-        </article>
-        <article className="hub-card">
-          <h2 className="hub-card-title">Modo Proprietário</h2>
-          <p className="hub-card-text">
-            Alterne na barra superior sem novo login para cadastrar e gerenciar suas quadras.
-          </p>
-        </article>
-      </div>
     </>
   );
 }
@@ -54,12 +39,6 @@ export function HomePage() {
   const isOwner = mode === 'owner';
   const modeLabel = isOwner ? 'Modo Proprietário' : 'Modo Atleta';
   const nextActionLabel = isOwner ? 'Alternar para Modo Atleta' : 'Alternar para Modo Proprietário';
-  const emptyTitle = isOwner
-    ? 'Área do Proprietário pronta para o próximo incremento'
-    : 'Área do Atleta pronta para o próximo incremento';
-  const emptyDescription = isOwner
-    ? 'No Incremento 6.4 você visualizará suas quadras cadastradas e o formulário para publicar novas quadras aqui.'
-    : 'No Incremento 6.2 você poderá explorar o catálogo de quadras, filtrar por modalidade e agendar horários aqui.';
 
   return (
     <section aria-labelledby="welcome-heading">
@@ -69,10 +48,13 @@ export function HomePage() {
           Olá, {user?.fullName}
         </h1>
         <p className="hub-subtitle">
-          Sessão autenticada com sucesso ({user?.email}). Use o alternador no topo ou o botão abaixo
-          para trocar entre a visão de Atleta e Proprietário.
+          Sessão autenticada ({user?.email}). Você pode alternar entre Modo Atleta e Modo
+          Proprietário a qualquer momento sem trocar de conta.
         </p>
         <div className="hub-actions">
+          <Link to="/courts" className="primary-button">
+            Explorar catálogo de quadras
+          </Link>
           <button type="button" className="secondary-button" onClick={toggleMode}>
             {nextActionLabel}
           </button>
@@ -80,8 +62,8 @@ export function HomePage() {
       </div>
 
       <EmptyState
-        title={emptyTitle}
-        description={emptyDescription}
+        title="Área do Proprietário pronta para o Incremento 6.4"
+        description="Em breve você visualizará suas quadras cadastradas e o formulário de cadastro diretamente aqui. Enquanto isso, você pode navegar pelo catálogo público."
         actionLabel={nextActionLabel}
         onAction={toggleMode}
       />
