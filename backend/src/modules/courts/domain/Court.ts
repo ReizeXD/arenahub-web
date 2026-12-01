@@ -46,6 +46,16 @@ export interface CreateCourtRecordDTO {
   closingHour: number;
 }
 
+export interface UpdateCourtRecordDTO {
+  name: string;
+  sport: Sport;
+  address: string;
+  pricePerHourInCents: number;
+  imageUrl: string;
+  openingHour: number;
+  closingHour: number;
+}
+
 export interface CourtInvariantsInputDTO {
   name: string;
   sport: Sport;

@@ -73,3 +73,5 @@ export const createCourtBodySchema = z.object({
     })
     .int({ message: 'Informe o horário de fechamento.' }),
 });
+
+export const updateCourtBodySchema = createCourtBodySchema;

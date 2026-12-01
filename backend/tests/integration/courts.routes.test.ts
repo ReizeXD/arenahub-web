@@ -279,3 +279,129 @@ describe('Courts owner HTTP endpoints (HU-05)', () => {
     expect(publicList.body.courts[0].name).toBe('Arena Ponta Verde');
   });
 });
+
+describe('Courts manage HTTP endpoints (HU-06)', () => {
+  it('PUT /courts/:id validates auth (401), existence (404), ownership (403), data (400/422) and updates (200)', async () => {
+    const { app } = createTestApp([]);
+    const owner = await registerUser(app, 'owner1@exemplo.com', 'Dono Um');
+    const intruder = await registerUser(app, 'intruder@exemplo.com', 'Intruso');
+
+    const created = await request(app)
+      .post('/courts')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        name: 'Arena Original',
+        sport: 'SOCIETY',
+        address: 'Rua Original, 100',
+        pricePerHourInCents: 10000,
+        imageUrl: '',
+        openingHour: 8,
+        closingHour: 22,
+      });
+    const courtId = created.body.court.id as string;
+
+    const validUpdatePayload = {
+      name: 'Arena Atualizada',
+      sport: 'FUTSAL',
+      address: 'Rua Atualizada, 200',
+      pricePerHourInCents: 15000,
+      imageUrl: 'https://example.com/updated.jpg',
+      openingHour: 7,
+      closingHour: 23,
+    };
+
+    const unauthenticated = await request(app).put(`/courts/${courtId}`).send(validUpdatePayload);
+    expect(unauthenticated.status).toBe(401);
+
+    const notFound = await request(app)
+      .put('/courts/nao-existe')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send(validUpdatePayload);
+    expect(notFound.status).toBe(404);
+
+    const forbidden = await request(app)
+      .put(`/courts/${courtId}`)
+      .set('Authorization', `Bearer ${intruder.token}`)
+      .send(validUpdatePayload);
+    expect(forbidden.status).toBe(403);
+    expect(forbidden.body).toEqual({
+      error: {
+        code: 'FORBIDDEN_COURT_ACTION',
+        message: 'Você só pode gerenciar quadras que você mesmo cadastrou.',
+      },
+    });
+
+    const invalidBody = await request(app)
+      .put(`/courts/${courtId}`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ name: '' });
+    expect(invalidBody.status).toBe(400);
+    expect(invalidBody.body.error.code).toBe('VALIDATION_ERROR');
+
+    const invalidDomain = await request(app)
+      .put(`/courts/${courtId}`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ ...validUpdatePayload, openingHour: 22, closingHour: 8 });
+    expect(invalidDomain.status).toBe(422);
+    expect(invalidDomain.body.error.code).toBe('INVALID_COURT_DATA');
+
+    const updated = await request(app)
+      .put(`/courts/${courtId}`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send(validUpdatePayload);
+    expect(updated.status).toBe(200);
+    expect(updated.body).toEqual({
+      court: {
+        id: courtId,
+        ownerId: owner.userId,
+        ...validUpdatePayload,
+      },
+    });
+
+    const fetched = await request(app).get(`/courts/${courtId}`);
+    expect(fetched.status).toBe(200);
+    expect(fetched.body.court.name).toBe('Arena Atualizada');
+  });
+
+  it('DELETE /courts/:id validates auth (401), existence (404), ownership (403) and removes court (204)', async () => {
+    const { app } = createTestApp([]);
+    const owner = await registerUser(app, 'owner@exemplo.com', 'Dono');
+    const intruder = await registerUser(app, 'other@exemplo.com', 'Outro');
+
+    const created = await request(app)
+      .post('/courts')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        name: 'Arena Temporaria',
+        sport: 'VOLLEYBALL',
+        address: 'Rua da Praia, 50',
+        pricePerHourInCents: 9000,
+        imageUrl: '',
+        openingHour: 8,
+        closingHour: 20,
+      });
+    const courtId = created.body.court.id as string;
+
+    const unauthenticated = await request(app).delete(`/courts/${courtId}`);
+    expect(unauthenticated.status).toBe(401);
+
+    const notFound = await request(app)
+      .delete('/courts/inexistente')
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(notFound.status).toBe(404);
+
+    const forbidden = await request(app)
+      .delete(`/courts/${courtId}`)
+      .set('Authorization', `Bearer ${intruder.token}`);
+    expect(forbidden.status).toBe(403);
+    expect(forbidden.body.error.code).toBe('FORBIDDEN_COURT_ACTION');
+
+    const deleted = await request(app)
+      .delete(`/courts/${courtId}`)
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(deleted.status).toBe(204);
+
+    const fetchedAfterDelete = await request(app).get(`/courts/${courtId}`);
+    expect(fetchedAfterDelete.status).toBe(404);
+  });
+});

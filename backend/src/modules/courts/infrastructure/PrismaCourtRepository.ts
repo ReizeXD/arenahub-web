@@ -1,5 +1,11 @@
 import { Court as PrismaCourt, Prisma, PrismaClient } from '@prisma/client';
-import { Court, CourtFilterDTO, CreateCourtRecordDTO, Sport } from '../domain/Court';
+import {
+  Court,
+  CourtFilterDTO,
+  CreateCourtRecordDTO,
+  Sport,
+  UpdateCourtRecordDTO,
+} from '../domain/Court';
 import { CourtRepository } from '../domain/CourtRepository';
 
 function toDomainCourt(row: PrismaCourt): Court {
@@ -70,5 +76,25 @@ export class PrismaCourtRepository implements CourtRepository {
       },
     });
     return toDomainCourt(row);
+  }
+
+  async update(id: string, data: UpdateCourtRecordDTO): Promise<Court> {
+    const row = await this.prisma.court.update({
+      where: { id },
+      data: {
+        name: data.name,
+        sport: data.sport,
+        address: data.address,
+        pricePerHourInCents: data.pricePerHourInCents,
+        imageUrl: data.imageUrl,
+        openingHour: data.openingHour,
+        closingHour: data.closingHour,
+      },
+    });
+    return toDomainCourt(row);
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.prisma.court.delete({ where: { id } });
   }
 }

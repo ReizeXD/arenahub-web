@@ -45,3 +45,24 @@ export interface CreateCourtOutputDTO {
 export interface ListOwnerCourtsOutputDTO {
   courts: CourtDTO[];
 }
+
+export interface UpdateCourtInputDTO {
+  courtId: string;
+  ownerId: string;
+  name: string;
+  sport: Sport;
+  address: string;
+  pricePerHourInCents: number;
+  imageUrl?: string;
+  openingHour: number;
+  closingHour: number;
+}
+
+export interface UpdateCourtOutputDTO {
+  court: CourtDTO;
+}
+
+export interface DeleteCourtInputDTO {
+  courtId: string;
+  ownerId: string;
+}

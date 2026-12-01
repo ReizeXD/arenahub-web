@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { Court, CourtFilterDTO, CreateCourtRecordDTO } from '../../src/modules/courts/domain/Court';
+import {
+  Court,
+  CourtFilterDTO,
+  CreateCourtRecordDTO,
+  UpdateCourtRecordDTO,
+} from '../../src/modules/courts/domain/Court';
+import { CourtNotFoundError } from '../../src/modules/courts/domain/CourtErrors';
 import { CourtRepository } from '../../src/modules/courts/domain/CourtRepository';
 
 function matchesQuery(court: Court, normalizedQuery: string): boolean {
@@ -59,5 +65,28 @@ export class InMemoryCourtRepository implements CourtRepository {
 
     this.courts.push(court);
     return court;
+  }
+
+  async update(id: string, data: UpdateCourtRecordDTO): Promise<Court> {
+    const index = this.courts.findIndex((court) => court.id === id);
+    if (index === -1) {
+      throw new CourtNotFoundError();
+    }
+
+    const updated: Court = {
+      ...this.courts[index],
+      ...data,
+      updatedAt: new Date(),
+    };
+    this.courts[index] = updated;
+    return updated;
+  }
+
+  async delete(id: string): Promise<void> {
+    const index = this.courts.findIndex((court) => court.id === id);
+    if (index === -1) {
+      throw new CourtNotFoundError();
+    }
+    this.courts.splice(index, 1);
   }
 }
