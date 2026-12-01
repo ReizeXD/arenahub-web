@@ -4,10 +4,12 @@ import { createAuthMiddleware } from '../../shared/http/authMiddleware';
 import { prisma } from '../../shared/prisma';
 import { JwtTokenService } from '../auth/infrastructure/JwtTokenService';
 import { CreateCourtUseCase } from './application/use-cases/CreateCourtUseCase';
+import { DeleteCourtUseCase } from './application/use-cases/DeleteCourtUseCase';
 import { GetCourtAvailabilityUseCase } from './application/use-cases/GetCourtAvailabilityUseCase';
 import { GetCourtByIdUseCase } from './application/use-cases/GetCourtByIdUseCase';
 import { ListCourtsUseCase } from './application/use-cases/ListCourtsUseCase';
 import { ListOwnerCourtsUseCase } from './application/use-cases/ListOwnerCourtsUseCase';
+import { UpdateCourtUseCase } from './application/use-cases/UpdateCourtUseCase';
 import { CourtBookedSlotReader } from './domain/CourtBookedSlotReader';
 import { CourtRepository } from './domain/CourtRepository';
 import { PrismaCourtBookedSlotReader } from './infrastructure/PrismaCourtBookedSlotReader';
@@ -43,6 +45,8 @@ export function createCourtsModule(overrides?: CourtsModuleOverrides): CourtsMod
   });
   const listOwnerCourtsUseCase = new ListOwnerCourtsUseCase({ courtRepository });
   const createCourtUseCase = new CreateCourtUseCase({ courtRepository });
+  const updateCourtUseCase = new UpdateCourtUseCase({ courtRepository });
+  const deleteCourtUseCase = new DeleteCourtUseCase({ courtRepository });
 
   const controller = new CourtsController({
     listCourtsUseCase,
@@ -50,6 +54,8 @@ export function createCourtsModule(overrides?: CourtsModuleOverrides): CourtsMod
     getCourtAvailabilityUseCase,
     listOwnerCourtsUseCase,
     createCourtUseCase,
+    updateCourtUseCase,
+    deleteCourtUseCase,
   });
 
   const courtsRouter = createCourtsRouter(controller, authMiddleware);

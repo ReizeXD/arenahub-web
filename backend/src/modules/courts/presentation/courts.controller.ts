@@ -1,15 +1,18 @@
 import { Request, Response } from 'express';
 import type { AuthenticatedRequest } from '../../../shared/http/authMiddleware';
 import { CreateCourtUseCase } from '../application/use-cases/CreateCourtUseCase';
+import { DeleteCourtUseCase } from '../application/use-cases/DeleteCourtUseCase';
 import { GetCourtAvailabilityUseCase } from '../application/use-cases/GetCourtAvailabilityUseCase';
 import { GetCourtByIdUseCase } from '../application/use-cases/GetCourtByIdUseCase';
 import { ListCourtsUseCase } from '../application/use-cases/ListCourtsUseCase';
 import { ListOwnerCourtsUseCase } from '../application/use-cases/ListOwnerCourtsUseCase';
+import { UpdateCourtUseCase } from '../application/use-cases/UpdateCourtUseCase';
 import {
   availabilityQuerySchema,
   courtIdParamSchema,
   createCourtBodySchema,
   listCourtsQuerySchema,
+  updateCourtBodySchema,
 } from './courts.schemas';
 
 export interface CourtsControllerDeps {
@@ -18,6 +21,8 @@ export interface CourtsControllerDeps {
   getCourtAvailabilityUseCase: GetCourtAvailabilityUseCase;
   listOwnerCourtsUseCase: ListOwnerCourtsUseCase;
   createCourtUseCase: CreateCourtUseCase;
+  updateCourtUseCase: UpdateCourtUseCase;
+  deleteCourtUseCase: DeleteCourtUseCase;
 }
 
 export class CourtsController {
@@ -43,6 +48,25 @@ export class CourtsController {
       ownerId: userId,
     });
     res.status(201).json(result);
+  };
+
+  update = async (req: Request, res: Response): Promise<void> => {
+    const { userId } = req as AuthenticatedRequest;
+    const { id } = courtIdParamSchema.parse(req.params);
+    const body = updateCourtBodySchema.parse(req.body);
+    const result = await this.deps.updateCourtUseCase.execute({
+      ...body,
+      courtId: id,
+      ownerId: userId,
+    });
+    res.status(200).json(result);
+  };
+
+  remove = async (req: Request, res: Response): Promise<void> => {
+    const { userId } = req as AuthenticatedRequest;
+    const { id } = courtIdParamSchema.parse(req.params);
+    await this.deps.deleteCourtUseCase.execute({ courtId: id, ownerId: userId });
+    res.status(204).send();
   };
 
   getById = async (req: Request, res: Response): Promise<void> => {

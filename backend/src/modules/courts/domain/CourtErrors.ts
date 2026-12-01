@@ -29,3 +29,13 @@ export class InvalidCourtDataError extends DomainError {
     });
   }
 }
+
+export class ForbiddenCourtActionError extends DomainError {
+  constructor() {
+    super({
+      code: 'FORBIDDEN_COURT_ACTION',
+      message: 'Você só pode gerenciar quadras que você mesmo cadastrou.',
+      statusCode: 403,
+    });
+  }
+}
