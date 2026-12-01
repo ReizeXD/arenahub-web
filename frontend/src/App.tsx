@@ -42,6 +42,11 @@ function extractCourtIdFromPath(pathname: string): string | null {
   return segment;
 }
 
+function extractEditCourtIdFromPath(pathname: string): string | null {
+  const match = /^\/courts\/([^/]+)\/edit$/.exec(pathname);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 function renderProtectedRoute(pathname: string, isAuthenticated: boolean) {
   if (pathname === '/bookings') {
     return isAuthenticated ? <MyBookingsPage /> : <RedirectEffect to="/login" />;
@@ -53,6 +58,15 @@ function renderProtectedRoute(pathname: string, isAuthenticated: boolean) {
 
   if (pathname === '/courts/new') {
     return isAuthenticated ? <CourtFormPage /> : <RedirectEffect to="/login" />;
+  }
+
+  const editCourtId = extractEditCourtIdFromPath(pathname);
+  if (editCourtId) {
+    return isAuthenticated ? (
+      <CourtFormPage courtId={editCourtId} />
+    ) : (
+      <RedirectEffect to="/login" />
+    );
   }
 
   return null;

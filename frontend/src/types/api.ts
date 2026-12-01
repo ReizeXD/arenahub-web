@@ -126,3 +126,13 @@ export interface CreateCourtInputDTO {
   openingHour: number;
   closingHour: number;
 }
+
+export interface UpdateCourtInputDTO {
+  name: string;
+  sport: Sport;
+  address: string;
+  pricePerHourInCents: number;
+  imageUrl: string;
+  openingHour: number;
+  closingHour: number;
+}

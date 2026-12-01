@@ -1150,3 +1150,77 @@ a {
     flex-direction: column-reverse;
   }
 }
+
+/* Owner Card Manage Actions (HU-06) */
+.owner-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.owner-card-actions > * {
+  flex: 1;
+  min-width: 82px;
+  padding: 9px 12px;
+  font-size: 0.875rem;
+}
+
+.danger-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--color-error);
+  background-color: transparent;
+  color: var(--color-error);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.danger-button:hover:not(:disabled) {
+  background-color: var(--color-error-container);
+  color: var(--color-on-error-container);
+}
+
+.danger-button:focus-visible {
+  outline: 3px solid var(--color-error);
+  outline-offset: 2px;
+}
+
+.danger-button--solid {
+  background-color: var(--color-error);
+  color: #ffffff;
+}
+
+.danger-button--solid:hover:not(:disabled) {
+  background-color: var(--color-on-error-container);
+  color: #ffffff;
+}
+
+.danger-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.delete-confirm-box {
+  margin-top: 6px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-error-container);
+  border: 1px solid var(--color-error);
+  color: var(--color-on-error-container);
+}
+
+.delete-confirm-text {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
