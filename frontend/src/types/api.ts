@@ -84,3 +84,31 @@ export interface UserBookingItemDTO {
   isPast: boolean;
   court: BookingCourtSummaryDTO;
 }
+
+export interface CourtFiltersDTO {
+  sport?: Sport;
+  query?: string;
+}
+
+export interface CourtsListResponseDTO {
+  courts: CourtDTO[];
+}
+
+export interface CourtDetailResponseDTO {
+  court: CourtDTO;
+}
+
+export interface CourtAvailabilityResponseDTO {
+  courtId: string;
+  date: string;
+  slots: AvailabilitySlotDTO[];
+}
+
+export interface CreateBookingInputDTO {
+  courtId: string;
+  start: string;
+}
+
+export interface CreateBookingResponseDTO {
+  booking: BookingDTO;
+}

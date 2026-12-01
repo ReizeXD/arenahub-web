@@ -1,10 +1,18 @@
 import { useAppMode } from '../context/appModeContext';
 import { useAuth } from '../context/authContext';
 import { useRouter } from '../context/routerContext';
+import { AppMode } from '../types/api';
 import { Link } from './Link';
 
-function navLinkClass(currentPath: string, targetPath: string): string {
-  return currentPath === targetPath ? 'nav-link nav-link--active' : 'nav-link';
+function navLinkClass(isActive: boolean): string {
+  return isActive ? 'nav-link nav-link--active' : 'nav-link';
+}
+
+function isCatalogActive(pathname: string, isAuthenticated: boolean, mode: AppMode): boolean {
+  if (pathname === '/courts' || pathname.startsWith('/courts/')) {
+    return true;
+  }
+  return pathname === '/' && (!isAuthenticated || mode === 'athlete');
 }
 
 export function Navbar() {
@@ -49,7 +57,13 @@ export function Navbar() {
         )}
 
         <div className="nav-actions">
-          <Link to="/status" className={navLinkClass(pathname, '/status')}>
+          <Link
+            to="/courts"
+            className={navLinkClass(isCatalogActive(pathname, isAuthenticated, mode))}
+          >
+            Quadras
+          </Link>
+          <Link to="/status" className={navLinkClass(pathname === '/status')}>
             Status
           </Link>
 
@@ -62,7 +76,7 @@ export function Navbar() {
             </>
           ) : (
             <>
-              <Link to="/login" className={navLinkClass(pathname, '/login')}>
+              <Link to="/login" className={navLinkClass(pathname === '/login')}>
                 Entrar
               </Link>
               <Link to="/register" className="primary-button">

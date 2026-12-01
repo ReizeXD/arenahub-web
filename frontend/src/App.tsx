@@ -7,10 +7,14 @@ import { AuthProvider } from './context/AuthProvider';
 import { useAuth } from './context/authContext';
 import { RouterProvider } from './context/RouterProvider';
 import { useRouter } from './context/routerContext';
+import { useAppMode } from './context/appModeContext';
+import { CourtDetailPage } from './pages/CourtDetailPage';
+import { CourtsListPage } from './pages/CourtsListPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { StatusPage } from './pages/StatusPage';
+import { AppMode } from './types/api';
 
 function RedirectEffect({ to }: { to: string }) {
   const { navigate } = useRouter();
@@ -22,7 +26,21 @@ function RedirectEffect({ to }: { to: string }) {
   return null;
 }
 
-function renderRoute(pathname: string, isAuthenticated: boolean) {
+function extractCourtIdFromPath(pathname: string): string | null {
+  const match = /^\/courts\/([^/]+)$/.exec(pathname);
+  if (!match) {
+    return null;
+  }
+
+  const segment = decodeURIComponent(match[1]);
+  if (segment === 'mine' || segment === 'new') {
+    return null;
+  }
+
+  return segment;
+}
+
+function renderRoute(pathname: string, isAuthenticated: boolean, mode: AppMode) {
   if (pathname === '/login') {
     return isAuthenticated ? <RedirectEffect to="/" /> : <LoginPage />;
   }
@@ -35,12 +53,26 @@ function renderRoute(pathname: string, isAuthenticated: boolean) {
     return <StatusPage />;
   }
 
-  return <HomePage />;
+  if (pathname === '/courts') {
+    return <CourtsListPage />;
+  }
+
+  const courtId = extractCourtIdFromPath(pathname);
+  if (courtId) {
+    return <CourtDetailPage courtId={courtId} />;
+  }
+
+  if (isAuthenticated && mode === 'owner') {
+    return <HomePage />;
+  }
+
+  return <CourtsListPage />;
 }
 
 function AppContent() {
   const { pathname } = useRouter();
   const { isAuthenticated, isInitializing, sessionError, retrySession } = useAuth();
+  const { mode } = useAppMode();
 
   return (
     <div className="app-shell">
@@ -50,7 +82,7 @@ function AppContent() {
         {!isInitializing && sessionError && (
           <ErrorBanner message={sessionError} onRetry={() => void retrySession()} />
         )}
-        {!isInitializing && renderRoute(pathname, isAuthenticated)}
+        {!isInitializing && renderRoute(pathname, isAuthenticated, mode)}
       </main>
     </div>
   );
