@@ -1,6 +1,6 @@
 import {
+  buildArenaDayRange,
   buildAvailabilitySlots,
-  buildUtcDayRange,
   parseAvailabilityDate,
 } from '../../domain/AvailabilitySlot';
 import { CourtBookedSlotReader } from '../../domain/CourtBookedSlotReader';
@@ -25,7 +25,7 @@ export class GetCourtAvailabilityUseCase {
       throw new CourtNotFoundError();
     }
 
-    const { dayStart, dayEnd } = buildUtcDayRange(dateParts);
+    const { dayStart, dayEnd } = buildArenaDayRange(dateParts);
     const bookedStarts = await this.deps.bookedSlotReader.findBookedStarts({
       courtId: court.id,
       dayStart,

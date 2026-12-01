@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CourtCard } from '../components/CourtCard';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
@@ -7,6 +7,36 @@ import * as courtsService from '../services/courtsService';
 import { CourtDTO, Sport } from '../types/api';
 import { extractErrorMessage } from '../utils/authValidation';
 import { ALL_SPORTS, SPORT_LABELS } from '../utils/formatters';
+
+function normalizeText(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function filterCourts(
+  courts: CourtDTO[],
+  selectedSport: Sport | undefined,
+  searchInput: string,
+): CourtDTO[] {
+  const normalizedQuery = normalizeText(searchInput);
+
+  return courts.filter((court) => {
+    if (selectedSport && court.sport !== selectedSport) {
+      return false;
+    }
+
+    if (!normalizedQuery) {
+      return true;
+    }
+
+    const matchesName = normalizeText(court.name).includes(normalizedQuery);
+    const matchesAddress = normalizeText(court.address).includes(normalizedQuery);
+    return matchesName || matchesAddress;
+  });
+}
 
 interface CourtsFiltersPanelProps {
   searchInput: string;
@@ -128,7 +158,6 @@ function CourtsListContent({
 
 export function CourtsListPage() {
   const [searchInput, setSearchInput] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedSport, setSelectedSport] = useState<Sport | undefined>(undefined);
   const [courts, setCourts] = useState<CourtDTO[]>([]);
   const [loading, setLoading] = useState(true);
@@ -136,19 +165,12 @@ export function CourtsListPage() {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setDebouncedQuery(searchInput.trim());
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [searchInput]);
-
-  useEffect(() => {
     let active = true;
     setLoading(true);
     setError(null);
 
     courtsService
-      .listCourts({ sport: selectedSport, query: debouncedQuery || undefined })
+      .listCourts()
       .then((list) => {
         if (active) setCourts(list);
       })
@@ -162,14 +184,18 @@ export function CourtsListPage() {
     return () => {
       active = false;
     };
-  }, [selectedSport, debouncedQuery, reloadKey]);
+  }, [reloadKey]);
 
-  const hasFilters = Boolean(selectedSport || debouncedQuery || searchInput.trim());
+  const filteredCourts = useMemo(
+    () => filterCourts(courts, selectedSport, searchInput),
+    [courts, selectedSport, searchInput],
+  );
+
+  const hasFilters = Boolean(selectedSport || searchInput.trim());
 
   const handleClearFilters = () => {
     setSelectedSport(undefined);
     setSearchInput('');
-    setDebouncedQuery('');
   };
 
   return (
@@ -196,7 +222,7 @@ export function CourtsListPage() {
       <CourtsListContent
         loading={loading}
         error={error}
-        courts={courts}
+        courts={filteredCourts}
         hasFilters={hasFilters}
         onRetry={() => setReloadKey((prev) => prev + 1)}
         onClearFilters={handleClearFilters}

@@ -1,5 +1,6 @@
 import { PrismaClient, Sport } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { ARENA_UTC_OFFSET_MS, toArenaDate } from '../src/shared/domain/timezone';
 
 const prisma = new PrismaClient();
 
@@ -85,10 +86,13 @@ const DEMO_COURTS = [
   },
 ];
 
-function buildUtcHourOffset(daysOffset: number, utcHour: number): Date {
-  const now = new Date();
-  return new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysOffset, utcHour, 0, 0),
+function buildArenaHourOffset(daysOffset: number, arenaHour: number): Date {
+  const shiftedNow = new Date(Date.now() + ARENA_UTC_OFFSET_MS);
+  return toArenaDate(
+    shiftedNow.getUTCFullYear(),
+    shiftedNow.getUTCMonth() + 1,
+    shiftedNow.getUTCDate() + daysOffset,
+    arenaHour,
   );
 }
 
@@ -132,8 +136,8 @@ async function seedCourts(ownerId: string): Promise<void> {
 
 async function seedBookings(userId: string): Promise<void> {
   const sampleBookings = [
-    { courtId: 'jatiuca', start: buildUtcHourOffset(-1, 18) },
-    { courtId: 'pajucara', start: buildUtcHourOffset(1, 19) },
+    { courtId: 'jatiuca', start: buildArenaHourOffset(-1, 18) },
+    { courtId: 'pajucara', start: buildArenaHourOffset(1, 19) },
   ];
 
   for (const booking of sampleBookings) {

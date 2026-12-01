@@ -12,7 +12,7 @@ import { InMemoryBookingRepository } from '../support/InMemoryBookingRepository'
 import { InMemoryCourtRepository } from '../support/InMemoryCourtRepository';
 import { InMemoryUserRepository } from '../support/InMemoryUserRepository';
 
-const NOW = new Date('2026-11-28T12:00:00.000Z');
+const NOW = new Date('2026-11-28T12:00:00-03:00');
 
 const FIXTURE_COURTS: Court[] = [
   {
@@ -84,7 +84,7 @@ describe('Bookings HTTP endpoints (HU-03 e HU-04)', () => {
 
     const unauthenticated = await request(app).post('/bookings').send({
       courtId: 'jatiuca',
-      start: '2026-11-28T19:00:00.000Z',
+      start: '2026-11-28T19:00:00-03:00',
     });
     expect(unauthenticated.status).toBe(401);
     expect(unauthenticated.body.error.code).toBe('UNAUTHORIZED');
@@ -106,7 +106,7 @@ describe('Bookings HTTP endpoints (HU-03 e HU-04)', () => {
     const missingCourt = await request(app)
       .post('/bookings')
       .set('Authorization', `Bearer ${token}`)
-      .send({ courtId: 'nao-existe', start: '2026-11-28T19:00:00.000Z' });
+      .send({ courtId: 'nao-existe', start: '2026-11-28T19:00:00-03:00' });
     expect(missingCourt.status).toBe(404);
     expect(missingCourt.body).toEqual({
       error: { code: 'COURT_NOT_FOUND', message: 'Quadra não encontrada.' },
@@ -115,7 +115,7 @@ describe('Bookings HTTP endpoints (HU-03 e HU-04)', () => {
     const pastSlot = await request(app)
       .post('/bookings')
       .set('Authorization', `Bearer ${token}`)
-      .send({ courtId: 'jatiuca', start: '2026-11-28T10:00:00.000Z' });
+      .send({ courtId: 'jatiuca', start: '2026-11-28T10:00:00-03:00' });
     expect(pastSlot.status).toBe(422);
     expect(pastSlot.body).toEqual({
       error: { code: 'SLOT_IN_THE_PAST', message: 'Escolha um horário que ainda não passou.' },
@@ -124,7 +124,7 @@ describe('Bookings HTTP endpoints (HU-03 e HU-04)', () => {
     const outsideHours = await request(app)
       .post('/bookings')
       .set('Authorization', `Bearer ${token}`)
-      .send({ courtId: 'jatiuca', start: '2026-11-28T22:00:00.000Z' });
+      .send({ courtId: 'jatiuca', start: '2026-11-28T22:00:00-03:00' });
     expect(outsideHours.status).toBe(422);
     expect(outsideHours.body).toEqual({
       error: { code: 'OUTSIDE_OPERATING_HOURS', message: 'A quadra não abre neste horário.' },
@@ -133,7 +133,7 @@ describe('Bookings HTTP endpoints (HU-03 e HU-04)', () => {
     const fractionalHour = await request(app)
       .post('/bookings')
       .set('Authorization', `Bearer ${token}`)
-      .send({ courtId: 'jatiuca', start: '2026-11-28T19:30:00.000Z' });
+      .send({ courtId: 'jatiuca', start: '2026-11-28T19:30:00-03:00' });
     expect(fractionalHour.status).toBe(422);
     expect(fractionalHour.body.error.code).toBe('OUTSIDE_OPERATING_HOURS');
   });
@@ -146,7 +146,7 @@ describe('Bookings HTTP endpoints (HU-03 e HU-04)', () => {
     const created = await request(app)
       .post('/bookings')
       .set('Authorization', `Bearer ${firstUser.token}`)
-      .send({ courtId: 'jatiuca', start: '2026-11-28T19:00:00.000Z' });
+      .send({ courtId: 'jatiuca', start: '2026-11-28T19:00:00-03:00' });
 
     expect(created.status).toBe(201);
     expect(created.body).toEqual({
@@ -154,8 +154,8 @@ describe('Bookings HTTP endpoints (HU-03 e HU-04)', () => {
         id: expect.any(String),
         courtId: 'jatiuca',
         userId: firstUser.userId,
-        start: '2026-11-28T19:00:00.000Z',
-        end: '2026-11-28T20:00:00.000Z',
+        start: '2026-11-28T22:00:00.000Z',
+        end: '2026-11-28T23:00:00.000Z',
         durationMinutes: 60,
       },
     });
@@ -167,7 +167,7 @@ describe('Bookings HTTP endpoints (HU-03 e HU-04)', () => {
     const conflict = await request(app)
       .post('/bookings')
       .set('Authorization', `Bearer ${secondUser.token}`)
-      .send({ courtId: 'jatiuca', start: '2026-11-28T19:00:00.000Z' });
+      .send({ courtId: 'jatiuca', start: '2026-11-28T22:00:00.000Z' });
 
     expect(conflict.status).toBe(409);
     expect(conflict.body).toEqual({
@@ -187,19 +187,19 @@ describe('Bookings HTTP endpoints (HU-03 e HU-04)', () => {
     await bookingRepository.create({
       courtId: 'jatiuca',
       userId: user1.userId,
-      start: new Date('2026-11-27T18:00:00.000Z'),
+      start: new Date('2026-11-27T18:00:00-03:00'),
       durationMinutes: 60,
     });
     await bookingRepository.create({
       courtId: 'jatiuca',
       userId: user1.userId,
-      start: new Date('2026-11-29T19:00:00.000Z'),
+      start: new Date('2026-11-29T19:00:00-03:00'),
       durationMinutes: 60,
     });
     await bookingRepository.create({
       courtId: 'jatiuca',
       userId: user2.userId,
-      start: new Date('2026-11-29T20:00:00.000Z'),
+      start: new Date('2026-11-29T20:00:00-03:00'),
       durationMinutes: 60,
     });
 
@@ -213,8 +213,8 @@ describe('Bookings HTTP endpoints (HU-03 e HU-04)', () => {
       id: expect.any(String),
       courtId: 'jatiuca',
       userId: user1.userId,
-      start: '2026-11-29T19:00:00.000Z',
-      end: '2026-11-29T20:00:00.000Z',
+      start: '2026-11-29T22:00:00.000Z',
+      end: '2026-11-29T23:00:00.000Z',
       durationMinutes: 60,
       isPast: false,
       court: {
