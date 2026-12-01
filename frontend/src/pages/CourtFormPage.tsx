@@ -1,14 +1,19 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { CourtMedia } from '../components/CourtMedia';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Link } from '../components/Link';
 import { LoadingState } from '../components/LoadingState';
 import { useAppMode } from '../context/appModeContext';
+import { useAuth } from '../context/authContext';
 import { useRouter } from '../context/routerContext';
 import * as courtsService from '../services/courtsService';
-import { Sport } from '../types/api';
+import { CourtDTO, Sport } from '../types/api';
 import { extractErrorMessage } from '../utils/authValidation';
-import { CourtFormValues, validateCourtForm } from '../utils/courtValidation';
+import {
+  CourtFormValues,
+  formatCentsToPriceInput,
+  validateCourtForm,
+} from '../utils/courtValidation';
 import { ALL_SPORTS, SPORT_LABELS } from '../utils/formatters';
 
 const OPENING_HOURS = Array.from({ length: 24 }, (_, hour) => hour);
@@ -187,12 +192,69 @@ const INITIAL_VALUES: CourtFormValues = {
   closingHour: 22,
 };
 
-export function CourtFormPage() {
+function toFormValues(court: CourtDTO): CourtFormValues {
+  return {
+    name: court.name,
+    sport: court.sport,
+    address: court.address,
+    priceReais: formatCentsToPriceInput(court.pricePerHourInCents),
+    imageUrl: court.imageUrl,
+    openingHour: court.openingHour,
+    closingHour: court.closingHour,
+  };
+}
+
+function useCourtForEdit(courtId?: string) {
+  const [court, setCourt] = useState<CourtDTO | null>(null);
+  const [loading, setLoading] = useState(Boolean(courtId));
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    if (!courtId) {
+      setCourt(null);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+
+    let active = true;
+    setLoading(true);
+    setError(null);
+
+    courtsService
+      .getCourtById(courtId)
+      .then((loaded) => {
+        if (active) setCourt(loaded);
+      })
+      .catch((err: unknown) => {
+        if (active) setError(extractErrorMessage(err, 'Não foi possível carregar a quadra.'));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [courtId, reloadKey]);
+
+  const reload = useCallback(() => setReloadKey((prev) => prev + 1), []);
+  return { court, loading, error, reload };
+}
+
+interface CourtFormEditorProps {
+  courtId?: string;
+  initialValues: CourtFormValues;
+}
+
+function CourtFormEditor({ courtId, initialValues }: CourtFormEditorProps) {
   const { setMode } = useAppMode();
   const { navigate } = useRouter();
-  const [values, setValues] = useState<CourtFormValues>(INITIAL_VALUES);
+  const [values, setValues] = useState<CourtFormValues>(initialValues);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const isEditing = Boolean(courtId);
 
   const updateField = <K extends keyof CourtFormValues>(field: K, value: CourtFormValues[K]) => {
     setValues((previous) => ({ ...previous, [field]: value }));
@@ -210,15 +272,114 @@ export function CourtFormPage() {
     setErrorMessage(null);
 
     try {
-      await courtsService.createCourt(validation.data);
+      if (courtId) {
+        await courtsService.updateCourt(courtId, validation.data);
+      } else {
+        await courtsService.createCourt(validation.data);
+      }
       setMode('owner');
       navigate('/courts/mine', { replace: true });
     } catch (err: unknown) {
-      setErrorMessage(extractErrorMessage(err, 'Não foi possível cadastrar a quadra.'));
+      setErrorMessage(extractErrorMessage(err, 'Não foi possível salvar a quadra.'));
     } finally {
       setSubmitting(false);
     }
   };
+
+  const submitLabel = isEditing ? 'Salvar alterações' : 'Cadastrar quadra';
+  const submittingLabel = isEditing ? 'Salvando...' : 'Publicando...';
+
+  return (
+    <div className="court-form-layout">
+      <div className="court-form-card">
+        {errorMessage && <ErrorBanner message={errorMessage} />}
+        {submitting && (
+          <LoadingState
+            message={isEditing ? 'Salvando alterações...' : 'Cadastrando quadra...'}
+            compact
+          />
+        )}
+
+        <form className="auth-form" onSubmit={(e) => void handleSubmit(e)} noValidate>
+          <CourtFormFields values={values} disabled={submitting} onChange={updateField} />
+
+          <div className="form-actions">
+            <Link to="/courts/mine" className="ghost-button">
+              Cancelar
+            </Link>
+            <button type="submit" className="primary-button" disabled={submitting}>
+              {submitting ? submittingLabel : submitLabel}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <aside className="preview-card" aria-label="Pré-visualização do cartão da quadra">
+        <h2 className="booking-panel-title">Pré-visualização</h2>
+        <CourtMedia
+          name={values.name.trim() || 'Nova Quadra'}
+          sport={values.sport}
+          imageUrl={values.imageUrl}
+        />
+        <p className="form-hint">
+          Assim o destaque visual aparecerá no catálogo de atletas e em Minhas Quadras.
+        </p>
+      </aside>
+    </div>
+  );
+}
+
+interface CourtFormBodyProps {
+  courtId?: string;
+  court: CourtDTO | null;
+  loading: boolean;
+  error: string | null;
+  isNotOwner: boolean;
+  onRetry: () => void;
+}
+
+function CourtFormBody({
+  courtId,
+  court,
+  loading,
+  error,
+  isNotOwner,
+  onRetry,
+}: CourtFormBodyProps) {
+  if (loading) {
+    return <LoadingState message="Carregando dados da quadra..." />;
+  }
+
+  if (error) {
+    return <ErrorBanner message={error} onRetry={onRetry} />;
+  }
+
+  if (isNotOwner) {
+    return <ErrorBanner message="Você só pode gerenciar quadras que você mesmo cadastrou." />;
+  }
+
+  return (
+    <CourtFormEditor
+      key={court?.id ?? 'new'}
+      courtId={courtId}
+      initialValues={court ? toFormValues(court) : INITIAL_VALUES}
+    />
+  );
+}
+
+export function CourtFormPage({ courtId }: { courtId?: string }) {
+  const { user } = useAuth();
+  const { court, loading, error, reload } = useCourtForEdit(courtId);
+  const isEditing = Boolean(courtId);
+  const isNotOwner = Boolean(isEditing && court && user && court.ownerId !== user.id);
+
+  const badgeText = isEditing
+    ? 'Modo Proprietário · Editar Quadra'
+    : 'Modo Proprietário · Nova Quadra';
+  const titleText = isEditing ? 'Editar quadra' : 'Cadastrar nova quadra';
+  const subtitleText = isEditing
+    ? 'Atualize os dados da sua arena. As alterações refletem imediatamente no catálogo.'
+    : 'Preencha os dados da arena para publicá-la imediatamente no catálogo.';
 
   return (
     <section aria-labelledby="court-form-heading">
@@ -227,46 +388,21 @@ export function CourtFormPage() {
       </Link>
 
       <header className="catalog-header">
-        <span className="brand-badge">Modo Proprietário · Nova Quadra</span>
+        <span className="brand-badge">{badgeText}</span>
         <h1 id="court-form-heading" className="hub-title">
-          Cadastrar nova quadra
+          {titleText}
         </h1>
-        <p className="hub-subtitle">
-          Preencha os dados da arena para publicá-la imediatamente no catálogo.
-        </p>
+        <p className="hub-subtitle">{subtitleText}</p>
       </header>
 
-      <div className="court-form-layout">
-        <div className="court-form-card">
-          {errorMessage && <ErrorBanner message={errorMessage} />}
-          {submitting && <LoadingState message="Cadastrando quadra..." compact />}
-
-          <form className="auth-form" onSubmit={(e) => void handleSubmit(e)} noValidate>
-            <CourtFormFields values={values} disabled={submitting} onChange={updateField} />
-
-            <div className="form-actions">
-              <Link to="/courts/mine" className="ghost-button">
-                Cancelar
-              </Link>
-              <button type="submit" className="primary-button" disabled={submitting}>
-                {submitting ? 'Publicando...' : 'Cadastrar quadra'}
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <aside className="preview-card" aria-label="Pré-visualização do cartão da quadra">
-          <h2 className="booking-panel-title">Pré-visualização</h2>
-          <CourtMedia
-            name={values.name.trim() || 'Nova Quadra'}
-            sport={values.sport}
-            imageUrl={values.imageUrl}
-          />
-          <p className="form-hint">
-            Assim o destaque visual aparecerá no catálogo de atletas e em Minhas Quadras.
-          </p>
-        </aside>
-      </div>
+      <CourtFormBody
+        courtId={courtId}
+        court={court}
+        loading={loading}
+        error={error}
+        isNotOwner={isNotOwner}
+        onRetry={reload}
+      />
     </section>
   );
 }

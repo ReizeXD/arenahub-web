@@ -5,6 +5,7 @@ import {
   CourtFiltersDTO,
   CourtsListResponseDTO,
   CreateCourtInputDTO,
+  UpdateCourtInputDTO,
 } from '../types/api';
 import { apiRequest } from './apiClient';
 
@@ -57,4 +58,22 @@ export async function createCourt(input: CreateCourtInputDTO): Promise<CourtDTO>
     auth: true,
   });
   return data.court;
+}
+
+export async function updateCourt(courtId: string, input: UpdateCourtInputDTO): Promise<CourtDTO> {
+  const encodedId = encodeURIComponent(courtId);
+  const data = await apiRequest<CourtDetailResponseDTO>(`/courts/${encodedId}`, {
+    method: 'PUT',
+    body: input,
+    auth: true,
+  });
+  return data.court;
+}
+
+export async function deleteCourt(courtId: string): Promise<void> {
+  const encodedId = encodeURIComponent(courtId);
+  await apiRequest<void>(`/courts/${encodedId}`, {
+    method: 'DELETE',
+    auth: true,
+  });
 }

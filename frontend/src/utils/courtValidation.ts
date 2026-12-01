@@ -55,3 +55,7 @@ export function validateCourtForm(values: CourtFormValues): {
     },
   };
 }
+
+export function formatCentsToPriceInput(pricePerHourInCents: number): string {
+  return (pricePerHourInCents / 100).toFixed(2).replace('.', ',');
+}

@@ -1,3 +1,4 @@
+import { ReactNode } from 'react';
 import { CourtDTO } from '../types/api';
 import { formatOperatingHours, formatPricePerHour } from '../utils/formatters';
 import { CourtMedia } from './CourtMedia';
@@ -5,9 +6,10 @@ import { Link } from './Link';
 
 export interface CourtCardProps {
   court: CourtDTO;
+  footer?: ReactNode;
 }
 
-export function CourtCard({ court }: CourtCardProps) {
+export function CourtCard({ court, footer }: CourtCardProps) {
   const detailPath = `/courts/${encodeURIComponent(court.id)}`;
 
   return (
@@ -25,9 +27,11 @@ export function CourtCard({ court }: CourtCardProps) {
           <span className="court-price">{formatPricePerHour(court.pricePerHourInCents)}</span>
         </div>
 
-        <Link to={detailPath} className="primary-button court-card-cta">
-          Ver horários
-        </Link>
+        {footer ?? (
+          <Link to={detailPath} className="primary-button court-card-cta">
+            Ver horários
+          </Link>
+        )}
       </div>
     </article>
   );
