@@ -1,3 +1,4 @@
+import { toArenaDate } from '../../../shared/domain/timezone';
 import { InvalidAvailabilityDateError } from './CourtErrors';
 
 export interface AvailabilitySlotDTO {
@@ -46,9 +47,9 @@ export function parseAvailabilityDate(date: string): ParsedDateParts {
   return { year, month, day };
 }
 
-export function buildUtcDayRange(parts: ParsedDateParts): { dayStart: Date; dayEnd: Date } {
-  const dayStart = new Date(Date.UTC(parts.year, parts.month - 1, parts.day, 0, 0, 0, 0));
-  const dayEnd = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + 1, 0, 0, 0, 0));
+export function buildArenaDayRange(parts: ParsedDateParts): { dayStart: Date; dayEnd: Date } {
+  const dayStart = toArenaDate(parts.year, parts.month, parts.day, 0);
+  const dayEnd = toArenaDate(parts.year, parts.month, parts.day + 1, 0);
   return { dayStart, dayEnd };
 }
 
@@ -60,12 +61,8 @@ export function buildAvailabilitySlots(
   const slots: AvailabilitySlotDTO[] = [];
 
   for (let hour = openingHour; hour < closingHour; hour += 1) {
-    const slotStart = new Date(
-      Date.UTC(dateParts.year, dateParts.month - 1, dateParts.day, hour, 0, 0, 0),
-    );
-    const slotEnd = new Date(
-      Date.UTC(dateParts.year, dateParts.month - 1, dateParts.day, hour + 1, 0, 0, 0),
-    );
+    const slotStart = toArenaDate(dateParts.year, dateParts.month, dateParts.day, hour);
+    const slotEnd = toArenaDate(dateParts.year, dateParts.month, dateParts.day, hour + 1);
     const isPast = slotStart.getTime() <= now.getTime();
     const isBooked = bookedTimestamps.has(slotStart.getTime());
 

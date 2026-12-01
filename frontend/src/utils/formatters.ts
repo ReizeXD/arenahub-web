@@ -1,5 +1,7 @@
 import { AvailabilitySlotDTO, Sport, UserBookingItemDTO } from '../types/api';
 
+const ARENA_UTC_OFFSET_MS = -3 * 60 * 60 * 1000;
+
 export const ALL_SPORTS: readonly Sport[] = [
   'FUTSAL',
   'SOCIETY',
@@ -29,6 +31,17 @@ const BRL_FORMATTER = new Intl.NumberFormat('pt-BR', {
   currency: 'BRL',
 });
 
+function toShiftedArenaDate(date: Date): Date {
+  return new Date(date.getTime() + ARENA_UTC_OFFSET_MS);
+}
+
+function formatArenaTime(isoDateTime: string): string {
+  const shifted = toShiftedArenaDate(new Date(isoDateTime));
+  const hours = String(shifted.getUTCHours()).padStart(2, '0');
+  const minutes = String(shifted.getUTCMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}`;
+}
+
 export function formatCurrency(amountInCents: number): string {
   return BRL_FORMATTER.format(amountInCents / 100);
 }
@@ -43,8 +56,8 @@ export function formatOperatingHours(openingHour: number, closingHour: number): 
   return `${open}h às ${close}h`;
 }
 
-export function getTodayUtcDateString(): string {
-  return new Date().toISOString().slice(0, 10);
+export function getTodayArenaDateString(): string {
+  return toShiftedArenaDate(new Date()).toISOString().slice(0, 10);
 }
 
 export function formatDatePtBr(dateYmd: string): string {
@@ -56,24 +69,16 @@ export function formatDatePtBr(dateYmd: string): string {
 }
 
 export function formatSlotInterval(slot: AvailabilitySlotDTO): string {
-  const endHour = String(new Date(slot.end).getUTCHours()).padStart(2, '0');
-  return `${slot.label} – ${endHour}:00`;
+  return `${slot.label} – ${formatArenaTime(slot.end)}`;
 }
 
 export function formatIsoDatePtBr(isoDateTime: string): string {
-  const dateYmd = new Date(isoDateTime).toISOString().slice(0, 10);
+  const dateYmd = toShiftedArenaDate(new Date(isoDateTime)).toISOString().slice(0, 10);
   return formatDatePtBr(dateYmd);
 }
 
-function formatUtcTime(isoDateTime: string): string {
-  const date = new Date(isoDateTime);
-  const hours = String(date.getUTCHours()).padStart(2, '0');
-  const minutes = String(date.getUTCMinutes()).padStart(2, '0');
-  return `${hours}:${minutes}`;
-}
-
 export function formatBookingInterval(startIso: string, endIso: string): string {
-  return `${formatUtcTime(startIso)} – ${formatUtcTime(endIso)}`;
+  return `${formatArenaTime(startIso)} – ${formatArenaTime(endIso)}`;
 }
 
 export function splitAndSortBookings(bookings: UserBookingItemDTO[]): {

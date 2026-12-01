@@ -1,3 +1,4 @@
+import { getArenaClockParts } from '../../../shared/domain/timezone';
 import {
   InvalidBookingStartError,
   OutsideOperatingHoursError,
@@ -93,9 +94,8 @@ export function assertBookingSlotRules({
     throw new SlotInThePastError();
   }
 
-  const isWholeHour =
-    start.getUTCMinutes() === 0 && start.getUTCSeconds() === 0 && start.getUTCMilliseconds() === 0;
-  const hour = start.getUTCHours();
+  const { hour, minute, second, millisecond } = getArenaClockParts(start);
+  const isWholeHour = minute === 0 && second === 0 && millisecond === 0;
   const isWithinOperatingHours = hour >= openingHour && hour < closingHour;
 
   if (!isWholeHour || !isWithinOperatingHours) {
