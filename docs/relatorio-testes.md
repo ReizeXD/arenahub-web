@@ -28,7 +28,9 @@
 | Etapa 2 | Esqueleto ambulante — `/health` | 1 | 1 | 0 |
 | HU-01 | Cadastro e login de usuário | 12 | 12 | 0 |
 | HU-02 | Listagem de quadras e horários disponíveis | 13 | 13 | 0 |
-| **Total** | | **26** | **26** | **0** |
+| HU-03 | Agendamento de horário em quadra | 10 | 10 | 0 |
+| HU-04 | Meus agendamentos (próximos e passados) | 3 | 3 | 0 |
+| **Total** | | **39** | **39** | **0** |
 
 ## 4. Testes da API publicada
 
@@ -72,6 +74,29 @@
 | T-23 | CA-02.3 | Disponibilidade com data impossível (2026-02-30) | `GET /courts/jatiuca/availability?date=2026-02-30` | 400 | 400 VALIDATION_ERROR — "Informe uma data válida no formato YYYY-MM-DD." | ✅ Passou |
 | T-24 | CA-02.3 | Disponibilidade de quadra inexistente | `GET /courts/nao-existe-e2e/availability?date=2026-12-03` | 404 COURT_NOT_FOUND | 404 COURT_NOT_FOUND — "Quadra não encontrada." | ✅ Passou |
 | T-25 | CA-02.4 | Slot reservado aparece como indisponível na grade | `GET /courts/{quadra-temporária}/availability?date=2026-12-03` | 200 — slot 10:00 indisponível e 11:00 disponível | 200 — conferido | ✅ Passou |
+
+### HU-03 — Agendamento de horário em quadra
+
+| ID | Critério | Cenário | Requisição | Esperado | Obtido | Status |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| T-26 | CA-03.1 | Reserva sem token | `POST /bookings` | 401 UNAUTHORIZED | 401 UNAUTHORIZED — "Autenticação obrigatória." | ✅ Passou |
+| T-27 | CA-03.1 | Reserva válida (amanhã 10:00, horário de Maceió) | `POST /bookings` | 201 — `durationMinutes: 60`, `end = start + 1h`, `userId` do JWT | 201 — conferido | ✅ Passou |
+| T-28 | CA-03.5 | Mesmo horário reservado por outro usuário | `POST /bookings` | 409 SLOT_UNAVAILABLE — "Este horário já foi reservado." | 409 SLOT_UNAVAILABLE — "Este horário já foi reservado." | ✅ Passou |
+| T-29 | CA-03.3 | Reserva em horário que já passou | `POST /bookings` | 422 SLOT_IN_THE_PAST — "Escolha um horário que ainda não passou." | 422 SLOT_IN_THE_PAST — "Escolha um horário que ainda não passou." | ✅ Passou |
+| T-30 | CA-03.4 | Reserva antes da abertura (07:00) | `POST /bookings` | 422 OUTSIDE_OPERATING_HOURS — "A quadra não abre neste horário." | 422 OUTSIDE_OPERATING_HOURS — "A quadra não abre neste horário." | ✅ Passou |
+| T-31 | CA-03.4 | Reserva no horário de fechamento (22:00) | `POST /bookings` | 422 OUTSIDE_OPERATING_HOURS — "A quadra não abre neste horário." | 422 OUTSIDE_OPERATING_HOURS — "A quadra não abre neste horário." | ✅ Passou |
+| T-32 | CA-03.4 | Reserva em horário quebrado (10:30) | `POST /bookings` | 422 — "A quadra não abre neste horário." | 422 OUTSIDE_OPERATING_HOURS — "A quadra não abre neste horário." | ✅ Passou |
+| T-33 | CA-03.2 | Reserva em quadra inexistente | `POST /bookings` | 404 COURT_NOT_FOUND — "Quadra não encontrada." | 404 COURT_NOT_FOUND — "Quadra não encontrada." | ✅ Passou |
+| T-34 | CA-03.1 | Reserva com corpo inválido (sem start) | `POST /bookings` | 400 VALIDATION_ERROR | 400 VALIDATION_ERROR — "Informe uma data/hora inicial válida no formato ISO 8601." | ✅ Passou |
+| T-35 | CA-03.5 | Concorrência: 6 reservas simultâneas no mesmo slot | `POST /bookings ×6 em paralelo` | 1× 201 e 5× 409 | 1× 201, 5× 409, outros: nenhum | ✅ Passou |
+
+### HU-04 — Meus agendamentos (próximos e passados)
+
+| ID | Critério | Cenário | Requisição | Esperado | Obtido | Status |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| T-36 | CA-04.1 | GET /bookings/me sem token | `GET /bookings/me` | 401 UNAUTHORIZED | 401 UNAUTHORIZED — "Autenticação obrigatória." | ✅ Passou |
+| T-37 | CA-04.1 | Reservas do usuário vêm com court e isPast=false para futura | `GET /bookings/me` | 200 — reserva futura com `isPast: false` e dados de `court` | 200 — conferido | ✅ Passou |
+| T-38 | CA-04.1 | Conta demo do seed tem reserva passada com isPast=true | `GET /bookings/me` | 200 — reserva já encerrada com `isPast: true` | 200 — conferido | ✅ Passou |
 
 ## 5. Testes da interface publicada (Vercel)
 
