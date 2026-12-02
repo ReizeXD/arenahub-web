@@ -135,3 +135,44 @@
 ## 5. Testes da interface publicada (Vercel)
 
 _Seção em elaboração._
+
+## 6. Testes automatizados e qualidade
+
+Suíte do backend executada com `npm test` (Vitest): **68 de 68 testes passando** em 13 arquivos. Os testes unitários usam repositórios *in-memory*; os de integração exercitam as rotas HTTP com `supertest`.
+
+| Arquivo | Tipo | Testes | Passaram |
+| :-- | :-- | :-: | :-: |
+| `tests/integration/auth.routes.test.ts` | Integração (HTTP) | 4 | 4 |
+| `tests/integration/bookings.routes.test.ts` | Integração (HTTP) | 4 | 4 |
+| `tests/integration/courts.routes.test.ts` | Integração (HTTP) | 7 | 7 |
+| `tests/unit/auth/authService.test.ts` | Unitário | 9 | 9 |
+| `tests/unit/bookings/createBookingUseCase.test.ts` | Unitário | 10 | 10 |
+| `tests/unit/bookings/listUserBookingsUseCase.test.ts` | Unitário | 2 | 2 |
+| `tests/unit/courts/createCourtUseCase.test.ts` | Unitário | 11 | 11 |
+| `tests/unit/courts/deleteCourtUseCase.test.ts` | Unitário | 3 | 3 |
+| `tests/unit/courts/getCourtAvailabilityUseCase.test.ts` | Unitário | 6 | 6 |
+| `tests/unit/courts/getCourtByIdUseCase.test.ts` | Unitário | 2 | 2 |
+| `tests/unit/courts/listCourtsUseCase.test.ts` | Unitário | 4 | 4 |
+| `tests/unit/courts/listOwnerCourtsUseCase.test.ts` | Unitário | 2 | 2 |
+| `tests/unit/courts/updateCourtUseCase.test.ts` | Unitário | 4 | 4 |
+
+Checklist do `AGENTS.md` executado em `backend/` e `frontend/`:
+
+| Verificação | Backend | Frontend |
+| :-- | :-: | :-: |
+| `npm run format:check` | ✅ | ✅ |
+| `npm run lint` (0 erros, 0 warnings) | ✅ | ✅ |
+| `npm test` | ✅ 68/68 | — (sem suíte) |
+| `npm run build` | ✅ | ✅ |
+
+## 7. Observações
+
+Nenhum critério de aceite falhou. Pontos registrados durante os testes:
+
+1. **Status diferente para a mesma regra de quadra (`CA-05.3`).** Nome vazio, endereço vazio e modalidade inválida são barrados pelo schema Zod na camada de apresentação (`400 VALIDATION_ERROR`); preço e horários são barrados pela entidade de domínio (`422 INVALID_COURT_DATA`). Os dois status estão previstos no contrato e as mensagens estão corretas, mas o comportamento deve ficar explícito na documentação da API.
+2. **Mensagem pouco específica para `closingHour` acima de 24.** O caso T-49 é recusado corretamente (`422`), porém com a mensagem *"O horário de fechamento deve ser posterior ao de abertura."*, que não descreve o limite de 24h.
+3. **Mensagens de validação do cadastro fora do contrato.** As mensagens de `400 VALIDATION_ERROR` em `/auth/register` (ex.: *"Informe o nome completo."*) são claras e em português, mas não estão listadas em `docs/api-contract.md`.
+4. **Login não revela se o e-mail existe.** Senha errada e e-mail inexistente retornam a mesma resposta `401 INVALID_CREDENTIALS` (T-08 e T-09), evitando enumeração de contas.
+5. **Filtros de quadras.** A API atende `?sport=` e `?q=` (T-14 a T-17). Desde o PR #12 o frontend filtra a lista no cliente; a verificação da tela fica na seção 5.
+6. **Dados residuais.** Os dois usuários fictícios de teste permanecem no banco, pois o escopo não prevê exclusão de conta.
+7. **Cold start.** A primeira requisição levou 30,7 s, dentro do aviso do README (até ~1 minuto); com a instância ativa, a mediana foi de 430 ms.
