@@ -27,7 +27,8 @@
 | :-- | :-- | :-: | :-: | :-: |
 | Etapa 2 | Esqueleto ambulante — `/health` | 1 | 1 | 0 |
 | HU-01 | Cadastro e login de usuário | 12 | 12 | 0 |
-| **Total** | | **13** | **13** | **0** |
+| HU-02 | Listagem de quadras e horários disponíveis | 13 | 13 | 0 |
+| **Total** | | **26** | **26** | **0** |
 
 ## 4. Testes da API publicada
 
@@ -53,6 +54,24 @@
 | T-10 | CA-01.3 | GET /auth/me com token válido | `GET /auth/me` | 200 — mesmo `id` do usuário do token | 200 — conferido | ✅ Passou |
 | T-11 | CA-01.3 | GET /auth/me sem token | `GET /auth/me` | 401 UNAUTHORIZED | 401 UNAUTHORIZED — "Autenticação obrigatória." | ✅ Passou |
 | T-12 | CA-01.3 | GET /auth/me com token adulterado | `GET /auth/me` | 401 UNAUTHORIZED | 401 UNAUTHORIZED — "Autenticação obrigatória." | ✅ Passou |
+
+### HU-02 — Listagem de quadras e horários disponíveis
+
+| ID | Critério | Cenário | Requisição | Esperado | Obtido | Status |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| T-13 | CA-02.1 | Listagem pública traz todos os campos | `GET /courts` | 200 — ≥ 6 quadras com nome, modalidade, endereço, preço, foto e horários | 200 — conferido | ✅ Passou |
+| T-14 | CA-02.2 | Filtro por modalidade (?sport=SOCIETY) | `GET /courts?sport=SOCIETY` | 200 — apenas quadras `SOCIETY` | 200 — conferido | ✅ Passou |
+| T-15 | CA-02.2 | Busca por nome (?q=farol, sem diferenciar maiúsculas) | `GET /courts?q=farol` | 200 — apenas quadras com "farol" no nome/endereço | 200 — conferido | ✅ Passou |
+| T-16 | CA-02.2 | Busca por endereço (?q=Benedito) | `GET /courts?q=Benedito` | 200 — apenas quadras com "benedito" no nome/endereço | 200 — conferido | ✅ Passou |
+| T-17 | CA-02.2 | Modalidade inválida é recusada | `GET /courts?sport=XADREZ` | 400 VALIDATION_ERROR | 400 VALIDATION_ERROR — "Modalidade esportiva inválida." | ✅ Passou |
+| T-18 | CA-02.1 | Detalhe de quadra existente | `GET /courts/jatiuca` | 200 — quadra com o `id` pedido | 200 — conferido | ✅ Passou |
+| T-19 | CA-02.1 | Detalhe de quadra inexistente | `GET /courts/nao-existe-e2e` | 404 COURT_NOT_FOUND — "Quadra não encontrada." | 404 COURT_NOT_FOUND — "Quadra não encontrada." | ✅ Passou |
+| T-20 | CA-02.3, CA-02.4 | Grade de amanhã: slots de 1h de openingHour a closingHour-1 | `GET /courts/jatiuca/availability?date=2026-12-03` | 200 — slots de 1h de `openingHour` até `closingHour - 1`, com `start`, `end`, `label`, `isAvailable` | 200 — conferido | ✅ Passou |
+| T-21 | CA-02.4 | Grade de ontem: todos os slots indisponíveis | `GET /courts/jatiuca/availability?date=2026-12-01` | 200 — todos os slots com `isAvailable: false` | 200 — conferido | ✅ Passou |
+| T-22 | CA-02.3 | Disponibilidade sem data | `GET /courts/jatiuca/availability` | 400 VALIDATION_ERROR | 400 VALIDATION_ERROR — "Informe uma data válida no formato YYYY-MM-DD." | ✅ Passou |
+| T-23 | CA-02.3 | Disponibilidade com data impossível (2026-02-30) | `GET /courts/jatiuca/availability?date=2026-02-30` | 400 | 400 VALIDATION_ERROR — "Informe uma data válida no formato YYYY-MM-DD." | ✅ Passou |
+| T-24 | CA-02.3 | Disponibilidade de quadra inexistente | `GET /courts/nao-existe-e2e/availability?date=2026-12-03` | 404 COURT_NOT_FOUND | 404 COURT_NOT_FOUND — "Quadra não encontrada." | ✅ Passou |
+| T-25 | CA-02.4 | Slot reservado aparece como indisponível na grade | `GET /courts/{quadra-temporária}/availability?date=2026-12-03` | 200 — slot 10:00 indisponível e 11:00 disponível | 200 — conferido | ✅ Passou |
 
 ## 5. Testes da interface publicada (Vercel)
 
