@@ -231,17 +231,14 @@ const INITIAL_VALUES: CourtFormValues = {
 };
 
 function toFormValues(court: CourtDTO): CourtFormValues {
-  const openingHour = Math.min(MAX_OPENING_HOUR, Math.max(MIN_OPENING_HOUR, court.openingHour));
-  const closingHour = Math.min(MAX_CLOSING_HOUR, Math.max(openingHour + 1, court.closingHour));
-
   return {
     name: court.name,
     sport: court.sport,
     address: court.address,
     priceReais: formatCentsToPriceInput(court.pricePerHourInCents),
     imageUrl: court.imageUrl,
-    openingHour,
-    closingHour,
+    openingHour: court.openingHour,
+    closingHour: court.closingHour,
   };
 }
 
