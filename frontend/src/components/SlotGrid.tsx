@@ -1,4 +1,5 @@
 import { AvailabilitySlotDTO } from '../types/api';
+import { formatSlotInterval } from '../utils/formatters';
 
 export interface SlotGridProps {
   slots: AvailabilitySlotDTO[];
@@ -32,7 +33,7 @@ export function SlotGrid({ slots, selectedStart, onSelect }: SlotGridProps) {
             aria-pressed={slot.isAvailable ? isSelected : undefined}
             onClick={() => onSelect(slot)}
           >
-            <span className="slot-time">{slot.label}</span>
+            <span className="slot-time">{formatSlotInterval(slot)}</span>
             <span className="slot-status">{statusLabel}</span>
           </button>
         );

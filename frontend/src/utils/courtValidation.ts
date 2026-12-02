@@ -1,5 +1,9 @@
 import { CreateCourtInputDTO, Sport } from '../types/api';
 
+export const MIN_OPENING_HOUR = 5;
+export const MAX_OPENING_HOUR = 22;
+export const MAX_CLOSING_HOUR = 23;
+
 export interface CourtFormValues {
   name: string;
   sport: Sport;
@@ -8,6 +12,15 @@ export interface CourtFormValues {
   imageUrl: string;
   openingHour: number;
   closingHour: number;
+}
+
+export function isValidOperatingWindow(openingHour: number, closingHour: number): boolean {
+  if (!Number.isInteger(openingHour) || !Number.isInteger(closingHour)) {
+    return false;
+  }
+  return (
+    openingHour >= MIN_OPENING_HOUR && closingHour <= MAX_CLOSING_HOUR && openingHour < closingHour
+  );
 }
 
 export function parsePriceReaisToCents(rawValue: string): number {
@@ -37,10 +50,10 @@ export function validateCourtForm(values: CourtFormValues): {
     return { error: 'O valor por hora deve ser maior que zero.' };
   }
 
-  const areHoursValid =
-    values.openingHour >= 0 && values.closingHour <= 24 && values.openingHour < values.closingHour;
-  if (!areHoursValid) {
-    return { error: 'O horário de fechamento deve ser posterior ao de abertura.' };
+  if (!isValidOperatingWindow(values.openingHour, values.closingHour)) {
+    return {
+      error: 'O horário de fechamento deve ser posterior ao de abertura (entre 05:00 e 23:00).',
+    };
   }
 
   return {
