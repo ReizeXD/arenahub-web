@@ -17,7 +17,7 @@ import {
   formatOperatingHours,
   formatPricePerHour,
   formatSlotInterval,
-  getTodayUtcDateString,
+  getTodayArenaDateString,
 } from '../utils/formatters';
 
 function CourtDetailHeader({ court }: { court: CourtDTO }) {
@@ -103,7 +103,7 @@ function AvailabilitySection(props: AvailabilitySectionProps) {
             Horários disponíveis
           </h2>
           <p className="availability-subtitle">
-            Cada reserva tem duração fixa de 1 hora (horário UTC da arena).
+            Cada reserva tem duração fixa de 1 hora (horário de Maceió, GMT-3).
           </p>
         </div>
 
@@ -213,7 +213,7 @@ function useAvailabilityData(courtId: string, selectedDate: string) {
 
 export function CourtDetailPage({ courtId }: { courtId: string }) {
   const { isAuthenticated } = useAuth();
-  const today = getTodayUtcDateString();
+  const today = getTodayArenaDateString();
   const [selectedDate, setSelectedDate] = useState(today);
   const [selectedSlot, setSelectedSlot] = useState<AvailabilitySlotDTO | null>(null);
   const [submitting, setSubmitting] = useState(false);

@@ -54,10 +54,10 @@ function createTestApp(initialCourts: Court[] = FIXTURE_COURTS) {
   const { courtsRouter } = createCourtsModule({
     courtRepository,
     bookedSlotReader: new InMemoryCourtBookedSlotReader([
-      { courtId: 'jatiuca', start: new Date('2026-11-28T09:00:00.000Z') },
+      { courtId: 'jatiuca', start: new Date('2026-11-28T09:00:00-03:00') },
     ]),
     authMiddleware,
-    clock: () => new Date('2026-11-28T08:30:00.000Z'),
+    clock: () => new Date('2026-11-28T08:30:00-03:00'),
   });
 
   return { app: createApp({ authRouter, courtsRouter }), courtRepository };
@@ -141,20 +141,20 @@ describe('Courts read HTTP endpoints (HU-02)', () => {
       date: '2026-11-28',
       slots: [
         {
-          start: '2026-11-28T08:00:00.000Z',
-          end: '2026-11-28T09:00:00.000Z',
+          start: '2026-11-28T11:00:00.000Z',
+          end: '2026-11-28T12:00:00.000Z',
           label: '08:00',
           isAvailable: false,
         },
         {
-          start: '2026-11-28T09:00:00.000Z',
-          end: '2026-11-28T10:00:00.000Z',
+          start: '2026-11-28T12:00:00.000Z',
+          end: '2026-11-28T13:00:00.000Z',
           label: '09:00',
           isAvailable: false,
         },
         {
-          start: '2026-11-28T10:00:00.000Z',
-          end: '2026-11-28T11:00:00.000Z',
+          start: '2026-11-28T13:00:00.000Z',
+          end: '2026-11-28T14:00:00.000Z',
           label: '10:00',
           isAvailable: true,
         },

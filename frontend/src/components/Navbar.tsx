@@ -9,7 +9,7 @@ function navLinkClass(isActive: boolean): string {
 }
 
 function isCatalogActive(pathname: string, isAuthenticated: boolean, mode: AppMode): boolean {
-  if (pathname === '/courts/mine' || pathname === '/courts/new') {
+  if (pathname === '/courts/mine' || pathname === '/courts/new' || pathname.endsWith('/edit')) {
     return false;
   }
   if (pathname === '/courts' || pathname.startsWith('/courts/')) {
@@ -27,14 +27,9 @@ interface NavLinksProps {
 function NavLinks({ pathname, isAuthenticated, mode }: NavLinksProps) {
   if (!isAuthenticated) {
     return (
-      <>
-        <Link to="/courts" className={navLinkClass(isCatalogActive(pathname, false, mode))}>
-          Quadras
-        </Link>
-        <Link to="/status" className={navLinkClass(pathname === '/status')}>
-          Status
-        </Link>
-      </>
+      <Link to="/courts" className={navLinkClass(isCatalogActive(pathname, false, mode))}>
+        Quadras
+      </Link>
     );
   }
 
@@ -51,9 +46,6 @@ function NavLinks({ pathname, isAuthenticated, mode }: NavLinksProps) {
         <Link to="/courts" className={navLinkClass(isCatalogActive(pathname, true, mode))}>
           Catálogo
         </Link>
-        <Link to="/status" className={navLinkClass(pathname === '/status')}>
-          Status
-        </Link>
       </>
     );
   }
@@ -65,9 +57,6 @@ function NavLinks({ pathname, isAuthenticated, mode }: NavLinksProps) {
       </Link>
       <Link to="/bookings" className={navLinkClass(pathname === '/bookings')}>
         Meus Agendamentos
-      </Link>
-      <Link to="/status" className={navLinkClass(pathname === '/status')}>
-        Status
       </Link>
     </>
   );
