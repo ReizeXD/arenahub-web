@@ -30,7 +30,9 @@
 | HU-02 | Listagem de quadras e horários disponíveis | 13 | 13 | 0 |
 | HU-03 | Agendamento de horário em quadra | 10 | 10 | 0 |
 | HU-04 | Meus agendamentos (próximos e passados) | 3 | 3 | 0 |
-| **Total** | | **39** | **39** | **0** |
+| HU-05 | Modo Proprietário: cadastrar e listar minhas quadras | 12 | 12 | 0 |
+| HU-06 | Modo Proprietário: editar e excluir quadra | 10 | 10 | 0 |
+| **Total** | | **61** | **61** | **0** |
 
 ## 4. Testes da API publicada
 
@@ -97,6 +99,38 @@
 | T-36 | CA-04.1 | GET /bookings/me sem token | `GET /bookings/me` | 401 UNAUTHORIZED | 401 UNAUTHORIZED — "Autenticação obrigatória." | ✅ Passou |
 | T-37 | CA-04.1 | Reservas do usuário vêm com court e isPast=false para futura | `GET /bookings/me` | 200 — reserva futura com `isPast: false` e dados de `court` | 200 — conferido | ✅ Passou |
 | T-38 | CA-04.1 | Conta demo do seed tem reserva passada com isPast=true | `GET /bookings/me` | 200 — reserva já encerrada com `isPast: true` | 200 — conferido | ✅ Passou |
+
+### HU-05 — Modo Proprietário: cadastrar e listar minhas quadras
+
+| ID | Critério | Cenário | Requisição | Esperado | Obtido | Status |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| T-39 | CA-05.2 | GET /courts/mine sem token | `GET /courts/mine` | 401 UNAUTHORIZED | 401 UNAUTHORIZED — "Autenticação obrigatória." | ✅ Passou |
+| T-40 | CA-05.3 | POST /courts sem token | `POST /courts` | 401 UNAUTHORIZED | 401 UNAUTHORIZED — "Autenticação obrigatória." | ✅ Passou |
+| T-41 | CA-05.3 | Cadastro de quadra válida (imageUrl vazia) | `POST /courts` | 201 — `ownerId` = usuário do JWT; `imageUrl` vazia aceita | 201 — conferido | ✅ Passou |
+| T-42 | CA-05.2, CA-05.4 | Quadra nova aparece em "Minhas Quadras" do dono | `GET /courts/mine` | 200 — contém a quadra nova e só quadras do dono | 200 — conferido | ✅ Passou |
+| T-43 | CA-05.2 | "Minhas Quadras" de outro usuário não mostra a quadra | `GET /courts/mine` | 200 — não contém a quadra de outro usuário | 200 — conferido | ✅ Passou |
+| T-44 | CA-05.4 | Quadra nova aparece no catálogo público | `GET /courts` | 200 — contém a quadra nova | 200 — conferido | ✅ Passou |
+| T-45 | CA-05.3 | Invariante: Nome vazio | `POST /courts` | 400 ou 422 — "Informe um nome válido para a quadra." | 400 VALIDATION_ERROR — "Informe um nome válido para a quadra." | ✅ Passou |
+| T-46 | CA-05.3 | Invariante: Endereço vazio | `POST /courts` | 400 ou 422 — "Informe o endereço da quadra." | 400 VALIDATION_ERROR — "Informe o endereço da quadra." | ✅ Passou |
+| T-47 | CA-05.3 | Invariante: Preço zero | `POST /courts` | 400 ou 422 — "O valor por hora deve ser maior que zero." | 422 INVALID_COURT_DATA — "O valor por hora deve ser maior que zero." | ✅ Passou |
+| T-48 | CA-05.3 | Invariante: Fechamento igual à abertura | `POST /courts` | 400 ou 422 — "O horário de fechamento deve ser posterior ao de abertura." | 422 INVALID_COURT_DATA — "O horário de fechamento deve ser posterior ao de abertura." | ✅ Passou |
+| T-49 | CA-05.3 | Invariante: Fechamento depois de 24h | `POST /courts` | 400 ou 422 | 422 INVALID_COURT_DATA — "O horário de fechamento deve ser posterior ao de abertura." | ✅ Passou |
+| T-50 | CA-05.3 | Invariante: Modalidade inválida | `POST /courts` | 400 ou 422 | 400 VALIDATION_ERROR — "Modalidade esportiva inválida." | ✅ Passou |
+
+### HU-06 — Modo Proprietário: editar e excluir quadra
+
+| ID | Critério | Cenário | Requisição | Esperado | Obtido | Status |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| T-51 | CA-06.1 | Dono edita a própria quadra | `PUT /courts/{quadra-temporária}` | 200 — preço e horário de fechamento atualizados | 200 — conferido | ✅ Passou |
+| T-52 | CA-06.2 | Outro usuário tenta editar | `PUT /courts/{quadra-temporária}` | 403 FORBIDDEN_COURT_ACTION — "Você só pode gerenciar quadras que você mesmo cadastrou." | 403 FORBIDDEN_COURT_ACTION — "Você só pode gerenciar quadras que você mesmo cadastrou." | ✅ Passou |
+| T-53 | CA-06.3 | Edição com preço negativo aplica a mesma invariante | `PUT /courts/{quadra-temporária}` | 400 ou 422 — "O valor por hora deve ser maior que zero." | 422 INVALID_COURT_DATA — "O valor por hora deve ser maior que zero." | ✅ Passou |
+| T-54 | CA-06.1 | Edição de quadra inexistente | `PUT /courts/nao-existe-e2e` | 404 COURT_NOT_FOUND | 404 COURT_NOT_FOUND — "Quadra não encontrada." | ✅ Passou |
+| T-55 | CA-06.1 | Edição sem token | `PUT /courts/{quadra-temporária}` | 401 UNAUTHORIZED | 401 UNAUTHORIZED — "Autenticação obrigatória." | ✅ Passou |
+| T-56 | CA-06.2 | Outro usuário tenta excluir | `DELETE /courts/{quadra-temporária}` | 403 FORBIDDEN_COURT_ACTION — "Você só pode gerenciar quadras que você mesmo cadastrou." | 403 FORBIDDEN_COURT_ACTION — "Você só pode gerenciar quadras que você mesmo cadastrou." | ✅ Passou |
+| T-57 | CA-06.1 | Dono exclui a própria quadra | `DELETE /courts/{quadra-temporária}` | 204 — sem corpo | 204 — conferido | ✅ Passou |
+| T-58 | CA-06.1 | Quadra excluída não é mais encontrada | `GET /courts/{quadra-temporária}` | 404 COURT_NOT_FOUND | 404 COURT_NOT_FOUND — "Quadra não encontrada." | ✅ Passou |
+| T-59 | CA-06.1 | Reservas da quadra excluída somem (ON DELETE CASCADE) | `GET /bookings/me` | 200 — nenhuma reserva da quadra excluída | 200 — conferido | ✅ Passou |
+| T-60 | CA-06.1 | Exclusão de quadra inexistente | `DELETE /courts/nao-existe-e2e` | 404 COURT_NOT_FOUND | 404 COURT_NOT_FOUND — "Quadra não encontrada." | ✅ Passou |
 
 ## 5. Testes da interface publicada (Vercel)
 
