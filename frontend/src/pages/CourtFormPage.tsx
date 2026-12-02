@@ -11,16 +11,42 @@ import { CourtDTO, Sport } from '../types/api';
 import { extractErrorMessage } from '../utils/authValidation';
 import {
   CourtFormValues,
+  MAX_CLOSING_HOUR,
+  MAX_OPENING_HOUR,
+  MIN_OPENING_HOUR,
   formatCentsToPriceInput,
   validateCourtForm,
 } from '../utils/courtValidation';
 import { ALL_SPORTS, SPORT_LABELS } from '../utils/formatters';
 
-const OPENING_HOURS = Array.from({ length: 24 }, (_, hour) => hour);
-const CLOSING_HOURS = Array.from({ length: 24 }, (_, index) => index + 1);
+const OPENING_HOURS = Array.from(
+  { length: MAX_OPENING_HOUR - MIN_OPENING_HOUR + 1 },
+  (_, index) => MIN_OPENING_HOUR + index,
+);
+
+function getClosingHourOptions(openingHour: number): number[] {
+  const firstClosingHour = Math.min(MAX_CLOSING_HOUR, openingHour + 1);
+  return Array.from(
+    { length: MAX_CLOSING_HOUR - firstClosingHour + 1 },
+    (_, index) => firstClosingHour + index,
+  );
+}
 
 function formatHourOption(hour: number): string {
   return `${String(hour).padStart(2, '0')}:00`;
+}
+
+function formatHoursSummary(openingHour: number, closingHour: number): string {
+  const totalSlots = closingHour - openingHour;
+  if (totalSlots <= 0) {
+    return '';
+  }
+  const firstSlot = `${formatHourOption(openingHour)} – ${formatHourOption(openingHour + 1)}`;
+  const lastSlot = `${formatHourOption(closingHour - 1)} – ${formatHourOption(closingHour)}`;
+  if (totalSlots === 1) {
+    return `1 horário de 1h por dia: ${firstSlot}.`;
+  }
+  return `${totalSlots} horários de 1h por dia: de ${firstSlot} até ${lastSlot}.`;
 }
 
 interface CourtHoursFieldsProps {
@@ -31,45 +57,57 @@ interface CourtHoursFieldsProps {
 }
 
 function CourtHoursFields({ openingHour, closingHour, disabled, onChange }: CourtHoursFieldsProps) {
-  return (
-    <div className="form-row-two">
-      <div className="form-group">
-        <label htmlFor="court-opening" className="form-label">
-          Horário de abertura
-        </label>
-        <select
-          id="court-opening"
-          className="form-input"
-          value={openingHour}
-          onChange={(e) => onChange('openingHour', Number(e.target.value))}
-          disabled={disabled}
-        >
-          {OPENING_HOURS.map((hour) => (
-            <option key={hour} value={hour}>
-              {formatHourOption(hour)}
-            </option>
-          ))}
-        </select>
-      </div>
+  const closingHours = getClosingHourOptions(openingHour);
+  const summary = formatHoursSummary(openingHour, closingHour);
 
-      <div className="form-group">
-        <label htmlFor="court-closing" className="form-label">
-          Horário de fechamento
-        </label>
-        <select
-          id="court-closing"
-          className="form-input"
-          value={closingHour}
-          onChange={(e) => onChange('closingHour', Number(e.target.value))}
-          disabled={disabled}
-        >
-          {CLOSING_HOURS.map((hour) => (
-            <option key={hour} value={hour}>
-              {formatHourOption(hour)}
-            </option>
-          ))}
-        </select>
+  return (
+    <div className="form-group">
+      <div className="form-row-two">
+        <div className="form-group">
+          <label htmlFor="court-opening" className="form-label">
+            Horário de abertura
+          </label>
+          <select
+            id="court-opening"
+            className="form-input"
+            aria-describedby="court-hours-hint"
+            value={openingHour}
+            onChange={(e) => onChange('openingHour', Number(e.target.value))}
+            disabled={disabled}
+          >
+            {OPENING_HOURS.map((hour) => (
+              <option key={hour} value={hour}>
+                {formatHourOption(hour)}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="court-closing" className="form-label">
+            Horário de fechamento
+          </label>
+          <select
+            id="court-closing"
+            className="form-input"
+            aria-describedby="court-hours-hint"
+            value={closingHour}
+            onChange={(e) => onChange('closingHour', Number(e.target.value))}
+            disabled={disabled}
+          >
+            {closingHours.map((hour) => (
+              <option key={hour} value={hour}>
+                {formatHourOption(hour)}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
+      {summary && (
+        <p id="court-hours-hint" className="form-hint">
+          {summary}
+        </p>
+      )}
     </div>
   );
 }
@@ -193,14 +231,17 @@ const INITIAL_VALUES: CourtFormValues = {
 };
 
 function toFormValues(court: CourtDTO): CourtFormValues {
+  const openingHour = Math.min(MAX_OPENING_HOUR, Math.max(MIN_OPENING_HOUR, court.openingHour));
+  const closingHour = Math.min(MAX_CLOSING_HOUR, Math.max(openingHour + 1, court.closingHour));
+
   return {
     name: court.name,
     sport: court.sport,
     address: court.address,
     priceReais: formatCentsToPriceInput(court.pricePerHourInCents),
     imageUrl: court.imageUrl,
-    openingHour: court.openingHour,
-    closingHour: court.closingHour,
+    openingHour,
+    closingHour,
   };
 }
 
@@ -257,7 +298,13 @@ function CourtFormEditor({ courtId, initialValues }: CourtFormEditorProps) {
   const isEditing = Boolean(courtId);
 
   const updateField = <K extends keyof CourtFormValues>(field: K, value: CourtFormValues[K]) => {
-    setValues((previous) => ({ ...previous, [field]: value }));
+    setValues((previous) => {
+      const next = { ...previous, [field]: value };
+      if (field === 'openingHour' && next.openingHour >= next.closingHour) {
+        next.closingHour = Math.min(MAX_CLOSING_HOUR, next.openingHour + 1);
+      }
+      return next;
+    });
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
