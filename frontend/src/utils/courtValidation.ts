@@ -1,8 +1,8 @@
 import { CreateCourtInputDTO, Sport } from '../types/api';
 
-export const MIN_OPENING_HOUR = 5;
-export const MAX_OPENING_HOUR = 22;
-export const MAX_CLOSING_HOUR = 23;
+export const MIN_OPENING_HOUR = 0;
+export const MAX_OPENING_HOUR = 23;
+export const MAX_CLOSING_HOUR = 24;
 
 export interface CourtFormValues {
   name: string;
@@ -52,7 +52,7 @@ export function validateCourtForm(values: CourtFormValues): {
 
   if (!isValidOperatingWindow(values.openingHour, values.closingHour)) {
     return {
-      error: 'O horário de fechamento deve ser posterior ao de abertura (entre 05:00 e 23:00).',
+      error: 'O horário de fechamento deve ser posterior ao de abertura.',
     };
   }
 
