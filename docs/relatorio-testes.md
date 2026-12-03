@@ -178,6 +178,15 @@ Os fluxos de cada história foram percorridos na interface publicada, ligada à 
 | I-14 | CA-02.4, CA-03.1 | Detalhe da quadra | Visitante escolhe um horário de amanhã | Grade de amanhã carregada; painel pede "Entrar" ou "Criar conta" em vez de confirmar | 14 de 14 livres amanhã; o painel mostra "Entrar" e "Criar conta" e não tem botão de confirmar | ✅ Passou | [hu02-detalhe-visitante](evidencias/hu02-detalhe-visitante.png) |
 | I-15 | CA-02.1 | Detalhe da quadra | Quadra inexistente (/courts/nao-existe-ui) | Alerta "Quadra não encontrada." com "Tentar novamente" | Alerta "Quadra não encontrada." com "Tentar novamente" | ✅ Passou | [hu02-quadra-inexistente](evidencias/hu02-quadra-inexistente.png) |
 
+#### HU-03 — Agendamento de horário
+
+| ID | Critério | Tela | Cenário | Esperado | Obtido | Status | Evidência |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| I-16 | CA-03.1 | Detalhe da quadra | Selecionar 10:00 de amanhã na quadra de teste | Slot com aria-pressed="true"; resumo com quadra, data, "10:00 – 11:00" e "R$ 75,50" | Slot com aria-pressed="true"; resumo: Quadra Teste UI 64252 · 03/12/2026 · 10:00 – 11:00 · R$ 75,50 | ✅ Passou | [hu03-resumo](evidencias/hu03-resumo.png) |
+| I-17 | CA-03.1, CA-02.4 | Detalhe da quadra | Confirmar o agendamento | Mensagem de sucesso e o slot 10:00 passa a "Indisponível" | "Reserva confirmada para 03/12/2026 (10:00 – 11:00) na Quadra Teste UI 64252."; slot 10:00 → Indisponível | ✅ Passou | [hu03-reserva-confirmada](evidencias/hu03-reserva-confirmada.png) |
+| I-18 | CA-03.5 | Detalhe da quadra | Dois usuários escolhem 11:00; o segundo confirma depois | "Este horário já foi reservado."; grade recarrega com 11:00 indisponível e seleção limpa | Alerta "Este horário já foi reservado."; slot 11:00 → Indisponível; painel voltou para "Confirmar reserva" | ✅ Passou | [hu03-conflito](evidencias/hu03-conflito.png) |
+| I-19 | CA-03.3 | Detalhe da quadra | Data no passado digitada no campo (ontem) | Todos os slots "Indisponível" e desabilitados (não há como reservar horário que já passou) | 14 slots, todos "Indisponível" e desabilitados | ✅ Passou | [hu03-horarios-passados](evidencias/hu03-horarios-passados.png) |
+
 ## 6. Testes automatizados e qualidade
 
 Suíte do backend executada com `npm test` (Vitest): **68 de 68 testes passando** em 13 arquivos. Os testes unitários usam repositórios *in-memory*; os de integração exercitam as rotas HTTP com `supertest`.
