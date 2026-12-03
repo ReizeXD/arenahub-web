@@ -195,6 +195,18 @@ Os fluxos de cada história foram percorridos na interface publicada, ligada à 
 | I-21 | CA-04.2, CA-04.3 | Meus Agendamentos | Três reservas futuras (criadas na ordem 10h, 11h, 09h) | Aba Próximos com 3 itens em ordem 09:00, 10:00, 11:00; cada item com quadra, modalidade, endereço, data, horário e valor | Contador 3; ordem 09:00, 10:00, 11:00; 1º item: Quadra Teste UI 64252 · Futsal · Rua Fictícia, 100 — Bairro Teste · 03/12/2026 · 09:00 – 10:00 · R$ 75,50 · selo "Próximo" | ✅ Passou | [hu04-proximos](evidencias/hu04-proximos.png) |
 | I-22 | CA-04.2, CA-04.3 | Meus Agendamentos | Conta de demonstração do seed, aba Passados | Reserva já encerrada com selo "Passado", ordem do mais recente ao mais antigo | 3 reservas passadas com selo "Passado", da mais recente (01/12) à mais antiga (27/11); aba com aria-selected="true" | ✅ Passou | [hu04-passados](evidencias/hu04-passados.png) |
 
+#### HU-05 — Modo Proprietário: cadastrar e listar minhas quadras
+
+| ID | Critério | Tela | Cenário | Esperado | Obtido | Status | Evidência |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| I-23 | CA-05.1 | Barra de navegação | Alternar para Modo Proprietário | Vai para Minhas Quadras sem novo login; botão com aria-pressed="true"; menu do proprietário | Foi para /courts/mine; botão com aria-pressed="true"; menu: Minhas Quadras · Nova Quadra · Catálogo; continua logada como "Usuária Teste UI A" | ✅ Passou | — |
+| I-24 | CA-05.2 | Minhas Quadras | Conta nova sem quadras | Estado vazio "Você ainda não cadastrou nenhuma quadra" com atalho de cadastro | Título "Você ainda não cadastrou nenhuma quadra"; atalho leva a /courts/new | ✅ Passou | [hu05-minhas-quadras-vazia](evidencias/hu05-minhas-quadras-vazia.png) |
+| I-25 | CA-05.3 | Nova quadra | Envio com nome vazio e com preço zero | "Informe um nome válido para a quadra." e "O valor por hora deve ser maior que zero." | "Informe um nome válido para a quadra." / "O valor por hora deve ser maior que zero." | ✅ Passou | [hu05-form-validacao](evidencias/hu05-form-validacao.png) |
+| I-26 | CA-05.3 | Nova quadra | Seletor de horário de funcionamento (00h–24h) | Abertura de 00:00 a 23:00; fechamento só depois da abertura, até 24:00; resumo dos slots | Abertura 00:00–23:00; abrindo 23:00 o fechamento vira 24:00 ("1 horário de 1h por dia: 23:00 – 24:00."); abrindo 08:00 o fechamento vai de 09:00 a 24:00 ("14 horários de 1h por dia: de 08:00 – 09:00 até 21:00 – 22:00.") | ✅ Passou | — |
+| I-27 | CA-05.3, CA-05.4 | Nova quadra | Cadastro válido com URL da foto vazia | Pré-visualização com fallback; após salvar, a quadra aparece em Minhas Quadras com o gradiente da modalidade | Pré-visualização com o gradiente de Futsal; cartão "Quadra Teste UI 64252" — R$ 75,50/h — 08h às 22h, com gradiente; 1 quadra em Minhas Quadras | ✅ Passou | [hu05-form-preenchido](evidencias/hu05-form-preenchido.png)<br>[hu05-minhas-quadras](evidencias/hu05-minhas-quadras.png) |
+| I-28 | CA-05.4 | Catálogo | Quadra nova aparece no catálogo geral | Busca pelo nome encontra a quadra | Catálogo: Quadra Teste UI 64252 | ✅ Passou | [hu05-catalogo-nova-quadra](evidencias/hu05-catalogo-nova-quadra.png) |
+| I-29 | CA-05.2 | Minhas Quadras | Outro usuário no Modo Proprietário | Não vê a quadra criada pelo primeiro usuário | A quadra do outro usuário não aparece; estado vazio exibido | ✅ Passou | — |
+
 ## 6. Testes automatizados e qualidade
 
 Suíte do backend executada com `npm test` (Vitest): **68 de 68 testes passando** em 13 arquivos. Os testes unitários usam repositórios *in-memory*; os de integração exercitam as rotas HTTP com `supertest`.
