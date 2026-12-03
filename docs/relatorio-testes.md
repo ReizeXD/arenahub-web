@@ -187,6 +187,14 @@ Os fluxos de cada história foram percorridos na interface publicada, ligada à 
 | I-18 | CA-03.5 | Detalhe da quadra | Dois usuários escolhem 11:00; o segundo confirma depois | "Este horário já foi reservado."; grade recarrega com 11:00 indisponível e seleção limpa | Alerta "Este horário já foi reservado."; slot 11:00 → Indisponível; painel voltou para "Confirmar reserva" | ✅ Passou | [hu03-conflito](evidencias/hu03-conflito.png) |
 | I-19 | CA-03.3 | Detalhe da quadra | Data no passado digitada no campo (ontem) | Todos os slots "Indisponível" e desabilitados (não há como reservar horário que já passou) | 14 slots, todos "Indisponível" e desabilitados | ✅ Passou | [hu03-horarios-passados](evidencias/hu03-horarios-passados.png) |
 
+#### HU-04 — Meus agendamentos
+
+| ID | Critério | Tela | Cenário | Esperado | Obtido | Status | Evidência |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| I-20 | CA-04.4 | Meus Agendamentos | Conta sem reservas, abas Próximos e Passados | Estados vazios informativos com atalho "Explorar quadras" | Próximos: "Nenhum agendamento futuro"; Passados: "Nenhum jogo no histórico"; atalho leva a /courts | ✅ Passou | [hu04-vazio](evidencias/hu04-vazio.png) |
+| I-21 | CA-04.2, CA-04.3 | Meus Agendamentos | Três reservas futuras (criadas na ordem 10h, 11h, 09h) | Aba Próximos com 3 itens em ordem 09:00, 10:00, 11:00; cada item com quadra, modalidade, endereço, data, horário e valor | Contador 3; ordem 09:00, 10:00, 11:00; 1º item: Quadra Teste UI 64252 · Futsal · Rua Fictícia, 100 — Bairro Teste · 03/12/2026 · 09:00 – 10:00 · R$ 75,50 · selo "Próximo" | ✅ Passou | [hu04-proximos](evidencias/hu04-proximos.png) |
+| I-22 | CA-04.2, CA-04.3 | Meus Agendamentos | Conta de demonstração do seed, aba Passados | Reserva já encerrada com selo "Passado", ordem do mais recente ao mais antigo | 3 reservas passadas com selo "Passado", da mais recente (01/12) à mais antiga (27/11); aba com aria-selected="true" | ✅ Passou | [hu04-passados](evidencias/hu04-passados.png) |
+
 ## 6. Testes automatizados e qualidade
 
 Suíte do backend executada com `npm test` (Vitest): **68 de 68 testes passando** em 13 arquivos. Os testes unitários usam repositórios *in-memory*; os de integração exercitam as rotas HTTP com `supertest`.
