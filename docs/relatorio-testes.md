@@ -207,6 +207,17 @@ Os fluxos de cada história foram percorridos na interface publicada, ligada à 
 | I-28 | CA-05.4 | Catálogo | Quadra nova aparece no catálogo geral | Busca pelo nome encontra a quadra | Catálogo: Quadra Teste UI 64252 | ✅ Passou | [hu05-catalogo-nova-quadra](evidencias/hu05-catalogo-nova-quadra.png) |
 | I-29 | CA-05.2 | Minhas Quadras | Outro usuário no Modo Proprietário | Não vê a quadra criada pelo primeiro usuário | A quadra do outro usuário não aparece; estado vazio exibido | ✅ Passou | — |
 
+#### HU-06 — Modo Proprietário: editar e excluir quadra
+
+| ID | Critério | Tela | Cenário | Esperado | Obtido | Status | Evidência |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| I-30 | CA-06.3 | Editar quadra | Abrir edição e salvar com preço zero | Formulário pré-preenchido; alerta "O valor por hora deve ser maior que zero." | Pré-preenchido com nome, "75,50", Futsal e 08h–22h; alerta "O valor por hora deve ser maior que zero." | ✅ Passou | [hu06-edicao-validacao](evidencias/hu06-edicao-validacao.png) |
+| I-31 | CA-06.1 | Editar quadra | Dono altera preço para 90,00 e fechamento para 23:00 | Volta para Minhas Quadras com "R$ 90,00/h" e "08h às 23h"; grade passa a ter 15 slots | Cartão: R$ 90,00/h, 08h às 23h; grade de amanhã com 15 slots (último 22:00 – 23:00) | ✅ Passou | [hu06-edicao-salva](evidencias/hu06-edicao-salva.png) |
+| I-32 | CA-06.2 | Editar quadra | Outro usuário abre /courts/{id}/edit | Alerta "Você só pode gerenciar quadras que você mesmo cadastrou." e nenhum formulário | Alerta "Você só pode gerenciar quadras que você mesmo cadastrou."; nenhum formulário exibido | ✅ Passou | [hu06-edicao-outro-usuario](evidencias/hu06-edicao-outro-usuario.png) |
+| I-33 | CA-06.1 | Minhas Quadras | Excluir pede confirmação e "Cancelar" mantém a quadra | Caixa "Confirmar exclusão desta quadra?"; após Cancelar a quadra continua | "Confirmar exclusão desta quadra?"; após "Cancelar" a quadra continua | ✅ Passou | [hu06-exclusao-confirmacao](evidencias/hu06-exclusao-confirmacao.png) |
+| I-34 | CA-06.1 | Minhas Quadras | Confirmar exclusão | "Quadra excluída com sucesso."; a quadra some de Minhas Quadras e do catálogo | "Quadra excluída com sucesso."; a quadra sumiu de Minhas Quadras e a busca no catálogo não a encontra | ✅ Passou | [hu06-exclusao-sucesso](evidencias/hu06-exclusao-sucesso.png) |
+| I-35 | CA-06.1 | Meus Agendamentos | Reservas da quadra excluída (usuário B) | Somem da aba Próximos (ON DELETE CASCADE) | Aba Próximos com 0 itens e estado vazio | ✅ Passou | — |
+
 ## 6. Testes automatizados e qualidade
 
 Suíte do backend executada com `npm test` (Vitest): **68 de 68 testes passando** em 13 arquivos. Os testes unitários usam repositórios *in-memory*; os de integração exercitam as rotas HTTP com `supertest`.
