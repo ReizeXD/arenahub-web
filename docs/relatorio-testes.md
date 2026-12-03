@@ -1,6 +1,6 @@
 # Relatório de Testes Ponta a Ponta — ArenaHub Web
 
-**Etapa 7 — Integração e testes.** Este relatório registra a validação dos critérios de aceite de `docs/historias-escopo.md` diretamente no ambiente publicado (Vercel → Render → Neon), além do resultado da suíte automatizada do backend.
+**Etapa 7 — Integração e testes.** Este relatório registra a validação dos critérios de aceite de `docs/historias-escopo.md` diretamente no ambiente publicado (Vercel → Render → Neon), pela API (seção 4) e pela interface (seção 5), além do resultado da suíte automatizada do backend.
 
 ## 1. Ambiente
 
@@ -10,6 +10,7 @@
 | Backend (Render) | https://arenahub-web.onrender.com |
 | Banco | PostgreSQL no Neon (migrations e seeds aplicados) |
 | Execução dos testes de API | 02/12/2026, 20:11 (horário de Maceió) |
+| Execução dos testes de interface | 02/12/2026, 21:18–21:24 (horário de Maceió) |
 | Primeira resposta (*cold start* do Render) | 30,7 s |
 | Mediana das respostas seguintes | 430 ms |
 
@@ -151,6 +152,22 @@ Os fluxos de cada história foram percorridos na interface publicada, ligada à 
 * **Capturas:** nenhuma mostra token, senha ou dado real. As senhas aparecem mascaradas e os nomes e e-mails visíveis são fictícios (usuários de teste e contas do seed).
 * **Rede local:** durante as execuções houve quedas momentâneas na rede da máquina de teste (`ERR_NETWORK_CHANGED`). Os casos afetados foram repetidos, e isso está anotado na linha correspondente.
 
+### 5.2 Resumo
+
+| Bloco | Casos | Passaram | Falharam |
+| :-- | :-: | :-: | :-: |
+| HU-01 — Cadastro e login | 8 | 8 | 0 |
+| HU-02 — Catálogo e horários | 7 | 7 | 0 |
+| HU-03 — Agendamento | 4 | 4 | 0 |
+| HU-04 — Meus agendamentos | 3 | 3 | 0 |
+| HU-05 — Cadastrar e listar minhas quadras | 7 | 7 | 0 |
+| HU-06 — Editar e excluir quadra | 6 | 6 | 0 |
+| Estados de carregamento e erro | 15 | 15 | 0 |
+| Acessibilidade | 6 | 5 | 1 |
+| **Total** | **56** | **55** | **1** |
+
+Todos os critérios de aceite passaram na interface. A única falha é de acessibilidade (A-05, contraste do contorno de foco dos botões principais) e foi corrigida nesta branch (observação 1).
+
 ### 5.3 Fluxos por história
 
 #### HU-01 — Cadastro e login de usuário
@@ -290,6 +307,20 @@ Os estados de lista vazia foram verificados junto com os fluxos:
 | **Botões principais** | "Entrar", "Criar conta", "Confirmar agendamento" | **`#85f8c4`** | **1,29:1** ❌ |
 | Botões principais, após a correção (build local) | "Entrar" | `#00855d` | 4,65:1 ✅ |
 
+### 5.6 Observações da interface
+
+1. **Contorno de foco dos botões principais com contraste baixo (A-05) — corrigido nesta branch.** Os botões `.primary-button` usavam `--color-primary-fixed` (`#85f8c4`) no contorno de foco, com 1,29:1 contra o fundo claro, abaixo dos 3:1 da WCAG 1.4.11. O commit `fix(frontend): raise primary button focus outline contrast` passa a usar `--color-primary-container` (`#00855d`), a mesma cor do foco dos demais elementos. No build local o contorno ficou com 4,65:1, e `format:check`, `lint` e `build` passaram sem erros. A interface publicada só terá a correção depois do deploy.
+2. **O foco do teclado volta ao início da página depois de algumas ações.** Ao acionar "Excluir" ou "Cancelar" em Minhas Quadras e "Confirmar agendamento" no detalhe da quadra, o botão acionado sai da tela e o foco vai para o `<body>`. Quem usa teclado precisa percorrer o menu de novo. As mensagens de sucesso têm `role="status"` e são anunciadas por leitores de tela, então o fluxo funciona. Mesmo assim, ficaria melhor levar o foco para "Sim, excluir" ao abrir a confirmação, de volta para "Excluir" ao cancelar e para a mensagem de sucesso depois da reserva.
+3. **Sem tempo limite no primeiro acesso (E-01).** O `apiClient` não define tempo limite para o `fetch`. No *cold start* real, a lista não apareceu dentro dos 90 s observados e a tela ficou só no carregamento, sem oferecer "Tentar novamente". Um tempo limite (por exemplo, 60 a 70 s com `AbortController`) levaria a tela ao estado de erro que já existe.
+4. **Barra de navegação deslogada durante erro de sessão (E-15).** Se `GET /auth/me` falha por rede, a tela mostra o alerta com "Tentar novamente" e mantém o token, mas a barra exibe "Entrar" e "Criar conta". Pelo código de `App.tsx`, rotas protegidas também redirecionam para `/login` nesse estado. Ao tentar de novo a sessão volta, mas a barra pode levar a um novo login desnecessário.
+5. **Contadores das abas durante erro (E-12).** Quando Meus Agendamentos não carrega, as abas mostram "Próximos 0" e "Passados 0" ao lado do alerta, o que sugere que não há reservas. Esconder os contadores durante o carregamento e o erro evita essa leitura.
+6. **Campo de data aceita data passada pelo teclado (I-19).** O atributo `min` limita só o calendário. Pelo teclado é possível escolher uma data passada: no A-01, a seta ↑ no segmento do mês levou 12/2026 para 01/2026. A grade mostra todos os horários como "Indisponível", então não há como reservar no passado; o ajuste seria só de conveniência.
+7. **Abas de Meus Agendamentos.** As abas usam `role="tab"` e `aria-selected` e ambas são alcançáveis por Tab, mas não seguem todo o padrão WAI-ARIA de abas (setas para alternar, `aria-controls` e painel com `aria-labelledby`). Funciona; o ajuste é opcional.
+8. **Filtro no cliente.** O catálogo carrega `GET /courts` uma vez e filtra no navegador, sem diferenciar acentos e maiúsculas (I-10 a I-12). A interface não usa `?sport=` e `?q=` do contrato (ver item 5 da seção 7 e PR #12).
+9. **Contraste sobre imagem.** O axe marcou 20 elementos para revisão manual por estarem sobre foto ou gradiente: o selo da modalidade e o texto do fallback. O selo usa texto branco sobre `rgba(11, 28, 48, 0.82)`, o que dá pelo menos 9,8:1 mesmo sobre uma foto branca. O texto do fallback é decorativo (`aria-hidden`) e repete o selo.
+10. **Catálogo publicado.** Além das 6 quadras do seed, o catálogo tem "Arena UFAL" e "Teste", cadastradas por integrantes do grupo durante o desenvolvimento. Vale conferir se "Teste" deve continuar no catálogo antes da apresentação.
+11. **Dados residuais.** Os usuários fictícios `e2e-ui-*@example.com` criados nas execuções continuam no banco, pois o escopo não prevê exclusão de conta. As quadras temporárias e suas reservas foram excluídas.
+
 ## 6. Testes automatizados e qualidade
 
 Suíte do backend executada com `npm test` (Vitest): **68 de 68 testes passando** em 13 arquivos. Os testes unitários usam repositórios *in-memory*; os de integração exercitam as rotas HTTP com `supertest`.
@@ -327,6 +358,6 @@ Nenhum critério de aceite falhou. Pontos registrados durante os testes:
 2. **Mensagem pouco específica para `closingHour` acima de 24.** O caso T-49 é recusado corretamente (`422`), porém com a mensagem *"O horário de fechamento deve ser posterior ao de abertura."*, que não descreve o limite de 24h.
 3. **Mensagens de validação do cadastro fora do contrato.** As mensagens de `400 VALIDATION_ERROR` em `/auth/register` (ex.: *"Informe o nome completo."*) são claras e em português, mas não estão listadas em `docs/api-contract.md`.
 4. **Login não revela se o e-mail existe.** Senha errada e e-mail inexistente retornam a mesma resposta `401 INVALID_CREDENTIALS` (T-08 e T-09), evitando enumeração de contas.
-5. **Filtros de quadras.** A API atende `?sport=` e `?q=` (T-14 a T-17). Desde o PR #12 o frontend filtra a lista no cliente; a verificação da tela fica na seção 5.
+5. **Filtros de quadras.** A API atende `?sport=` e `?q=` (T-14 a T-17). Desde o PR #12 o frontend filtra a lista no cliente; na tela, o filtro foi verificado em I-10 a I-12 (seção 5.3).
 6. **Dados residuais.** Os dois usuários fictícios de teste permanecem no banco, pois o escopo não prevê exclusão de conta.
 7. **Cold start.** A primeira requisição levou 30,7 s, dentro do aviso do README (até ~1 minuto); com a instância ativa, a mediana foi de 430 ms.
