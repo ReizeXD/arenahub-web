@@ -176,7 +176,7 @@ a {
 }
 
 .primary-button:focus-visible {
-  outline: 3px solid var(--color-primary-fixed);
+  outline: 3px solid var(--color-primary-container);
   outline-offset: 2px;
 }
 
