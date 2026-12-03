@@ -134,7 +134,37 @@
 
 ## 5. Testes da interface publicada (Vercel)
 
-_Seção em elaboração._
+Os fluxos de cada história foram percorridos na interface publicada, ligada à API do Render e ao banco Neon. Além dos critérios de aceite, foram conferidos os estados obrigatórios do `AGENTS.md` (carregamento com aviso de *cold start*, erro com "Tentar novamente" e lista vazia) e a acessibilidade (teclado, rótulos, contraste e foco). As capturas de tela estão em [`docs/evidencias/`](evidencias/).
+
+### 5.1 Ambiente e metodologia
+
+| Item | Valor |
+| :-- | :-- |
+| Interface testada | https://arenahub-web.vercel.app |
+| Execução | 02/12/2026: *cold start* real às 20:38; demais casos entre 21:18 e 21:24 (horário de Maceió) |
+| Navegador | Google Chrome (modo *headless*) controlado pelo Playwright (`playwright-core` 1.65.2), janela de 1280×800, idioma pt-BR, fuso `America/Maceio` |
+| Varredura de acessibilidade | axe-core 4.14.1, regras WCAG 2.0 e 2.1 nos níveis A e AA |
+
+* **Como foi testado:** os scripts clicam, digitam e leem a tela como uma pessoa usuária. Cada verificação compara o texto exibido com a mensagem de `docs/api-contract.md` ou com o critério da história.
+* **Dados de teste:** apenas dados fictícios. Dois usuários descartáveis (`e2e-ui-<timestamp>-a@example.com` e `e2e-ui-<timestamp>-b@example.com`) e uma quadra temporária ("Quadra Teste UI …") cadastrada pela própria tela do Modo Proprietário. As reservas foram feitas só nessa quadra, que foi excluída pela interface no fim (I-34), levando junto as reservas (I-35). A conta de demonstração do seed foi usada apenas para leitura (histórico, Minhas Quadras e varreduras).
+* **Lentidão e falha simuladas:** para conferir os estados de carregamento e de erro sem derrubar a API, o navegador de teste atrasou em 6 s ou bloqueou as requisições de uma tela específica (`page.route`). A aplicação publicada não foi alterada.
+* **Capturas:** nenhuma mostra token, senha ou dado real. As senhas aparecem mascaradas e os nomes e e-mails visíveis são fictícios (usuários de teste e contas do seed).
+* **Rede local:** durante as execuções houve quedas momentâneas na rede da máquina de teste (`ERR_NETWORK_CHANGED`). Os casos afetados foram repetidos, e isso está anotado na linha correspondente.
+
+### 5.3 Fluxos por história
+
+#### HU-01 — Cadastro e login de usuário
+
+| ID | Critério | Tela | Cenário | Esperado | Obtido | Status | Evidência |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| I-01 | CA-01.1 | Cadastro | Envio do cadastro com campos vazios | Mensagem "Informe seu nome completo." em alerta, sem chamar a API | Alerta: "Informe seu nome completo." | ✅ Passou | [hu01-cadastro-validacao](evidencias/hu01-cadastro-validacao.png) |
+| I-02 | CA-01.1 | Cadastro | Senha sem número / curta | "A senha precisa ter ao menos 8 caracteres, com letra e número." | Alerta: "A senha precisa ter ao menos 8 caracteres, com letra e número." | ✅ Passou | — |
+| I-03 | CA-01.1, CA-01.3 | Cadastro | Cadastro válido | Redireciona para o catálogo já autenticado: nome na barra, botão "Sair" e seletor de modo | Redirecionou para "/" com "Usuária Teste UI A" na barra, botão "Sair" e seletor de modo | ✅ Passou | [hu01-cadastro-sucesso](evidencias/hu01-cadastro-sucesso.png) |
+| I-04 | CA-01.5 | Cadastro | Cadastro com e-mail já usado | "Este e-mail já está cadastrado." | Alerta: "Este e-mail já está cadastrado." | ✅ Passou | [hu01-cadastro-email-duplicado](evidencias/hu01-cadastro-email-duplicado.png) |
+| I-05 | CA-01.5 | Login | Login com senha errada | "E-mail ou senha incorretos." | Alerta: "E-mail ou senha incorretos." | ✅ Passou | [hu01-login-erro](evidencias/hu01-login-erro.png) |
+| I-06 | CA-01.3 | Login | Login válido e saída | Entra e mostra o nome; "Sair" volta para /login e apaga a sessão | Entrou como "Usuária Teste UI A"; após "Sair", voltou para /login e o token foi removido | ✅ Passou | — |
+| I-07 | CA-01.3 | Sessão | Recarregar a página mantém a sessão | Após F5 o usuário continua autenticado (GET /auth/me) | Após recarregar, barra mostra "Usuária Teste UI A" | ✅ Passou | — |
+| I-08 | CA-03.1 | Rotas protegidas | Visitante abre /bookings, /courts/mine e /courts/new | Redireciona para /login | /bookings → /login; /courts/mine → /login; /courts/new → /login | ✅ Passou | — |
 
 ## 6. Testes automatizados e qualidade
 
