@@ -23,6 +23,7 @@ arennahub-web/
 * [Plano de Implementação](docs/plano-de-implementacao.md)
 * [Histórias de Usuário do Escopo](docs/historias-escopo.md)
 * [Contrato da API](docs/api-contract.md)
+* [Especificação OpenAPI 3.0](docs/openapi.yaml)
 * [Diagrama Entidade-Relacionamento (DER)](docs/der.md)
 * [Diagramas C4](docs/c4/diagramas-c4.md)
 * [ADR-001: Estilo Arquitetural em Monolito em Camadas](docs/adrs/ADR-001-estilo-arquitetural.md)
@@ -36,6 +37,21 @@ arennahub-web/
 
 > **Nota sobre o plano gratuito do Render:** O backend hiberna após períodos sem acesso; a primeira requisição após hibernação pode levar cerca de 1 minuto (~30–60 s) para responder (com a instância já ativa, a resposta fica em torno de 300–500 ms).  
 > **Nota para navegadores com bloqueadores (ex.: Brave Shields):** caso o navegador bloqueie requisições para `*.onrender.com` com `ERR_BLOCKED_BY_CLIENT`, desative o bloqueador para o domínio da aplicação.
+
+### Documentação da API (OpenAPI)
+
+A especificação completa dos 13 endpoints está em [`docs/openapi.yaml`](docs/openapi.yaml) (OpenAPI 3.0). Para navegar e testar as rotas, abra o arquivo no [Swagger Editor](https://editor.swagger.io/) (*File → Import file*). O servidor de produção já vem configurado; nas rotas protegidas, use o botão *Authorize* com o `token` retornado por `POST /auth/login`.
+
+### Contas de Demonstração
+
+O seed cria duas contas fictícias para testar o protótipo publicado:
+
+| Usuário | E-mail | Senha |
+| :--- | :--- | :--- |
+| Lucas Ferreira | `usuario1@arenahub.com` | `arena2026` |
+| Camila Rocha | `usuario2@arenahub.com` | `arena2026` |
+
+As duas contas usam o Modo Atleta e o Modo Proprietário (conta única). A conta `usuario1` é dona das 6 quadras e das 2 reservas do seed. A conta `usuario2` começa sem quadras nem reservas; use-a para testar o `403` ao editar ou excluir uma quadra da `usuario1`.
 
 ## Banco de Dados (Migrations e Seeds)
 
