@@ -250,6 +250,46 @@ Os estados de lista vazia foram verificados junto com os fluxos:
 | Minhas Quadras | "Você ainda não cadastrou nenhuma quadra" | "Cadastrar primeira quadra" | I-24, I-29 |
 | Grade de horários | "Sem horários configurados" | — | Não alcançável: como `openingHour < closingHour`, toda quadra tem ao menos um horário |
 
+### 5.5 Acessibilidade
+
+| ID | Critério | Tela | Cenário | Esperado | Obtido | Status | Evidência |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| A-01 | Teclado | Login → Catálogo → Detalhe | Entrar e reservar um horário usando só o teclado (Tab, Enter, Espaço, setas) | Todo o fluxo é concluído sem mouse e a reserva é confirmada | Login por Tab + digitação + Enter; busca → "Ver horários" (Enter); seta ↑ no segmento do dia levou a data a 03/12/2026; Espaço selecionou 08:00 – 09:00; Enter em "Confirmar agendamento": "Reserva confirmada para 03/12/2026 (08:00 – 09:00) na Quadra Teste UI 64252." Na execução completa (21:21) o login falhou por queda de rede local ("Não foi possível conectar ao servidor"); o caso foi repetido isoladamente às 21:23 | ✅ Passou | [a11y-teclado-slot](evidencias/a11y-teclado-slot.png)<br>[a11y-teclado-confirmar](evidencias/a11y-teclado-confirmar.png) |
+| A-02 | Teclado | Modo Proprietário | Trocar de modo, abrir o formulário e cancelar exclusão só com teclado | Botões de modo, links do menu, campos do formulário e confirmação de exclusão alcançáveis por Tab | "Modo Proprietário" acionado com Enter; "Excluir" abriu a confirmação e "Cancelar" manteve a quadra (ver observação 2); ordem do formulário: Nome da quadra → Modalidade → Valor por hora (R$) → Endereço completo → Horário de abertura → Horário de fechamento → URL da foto (opcional) → Cancelar → Cadastrar quadra | ✅ Passou | — |
+| A-03 | Rótulos | Login, Cadastro, Catálogo, Detalhe da quadra, Nova quadra, Editar quadra | Todo campo de formulário tem rótulo associado (`<label htmlFor>`) | 100% dos input/select com label | Os 21 campos têm rótulo. Login: E-mail, Senha · Cadastro: Nome completo, E-mail, Senha · Catálogo: Buscar quadra · Detalhe: Escolha a data · Nova quadra e Editar quadra: Nome da quadra, Modalidade, Valor por hora (R$), Endereço completo, Horário de abertura, Horário de fechamento, URL da foto (opcional) | ✅ Passou | — |
+| A-04 | Contraste e WCAG 2.1 AA | Login, Cadastro, Catálogo, Catálogo vazio, Detalhe + horário selecionado, Meus Agendamentos, Minhas Quadras, Nova quadra (com erro), Erro de conexão | Varredura automática com axe-core (tags wcag2a, wcag2aa, wcag21a, wcag21aa) | 0 violações, incluindo color-contrast (texto ≥ 4,5:1) | Nenhuma violação nas 9 telas; 293 textos com contraste verificado; 20 sobre foto ou gradiente revisados à mão (ver observação 9) | ✅ Passou | — |
+| A-05 | Foco visível | Catálogo, Login, Minhas Quadras | Navegar com Tab e medir o contorno de foco (outline) contra o fundo | Todo elemento focado mostra contorno; contraste do contorno ≥ 3:1 (WCAG 1.4.11) | Todos os 12 tipos de elemento focável mostram contorno, mas o dos botões principais (`.primary-button`: "Entrar", "Criar conta", "Confirmar agendamento"…) tem só 1,29:1; os demais ficam entre 4,22:1 e 6,46:1. Corrigido nesta branch (ver observação 1) | ❌ Falhou | [a11y-teclado-confirmar](evidencias/a11y-teclado-confirmar.png) |
+| A-06 | Reflow | Catálogo, Detalhe, Login, Cadastro, Meus Agendamentos, Minhas Quadras, Nova quadra | Largura de 320 px (equivale a zoom de 400%) | Sem rolagem horizontal (WCAG 1.4.10) | Nenhuma das 7 telas rola na horizontal | ✅ Passou | [a11y-320px-catalogo](evidencias/a11y-320px-catalogo.png)<br>[a11y-320px-detalhe](evidencias/a11y-320px-detalhe.png) |
+
+**Ordem de Tab.** No login: ArenaHub → Quadras → Entrar → Criar conta → E-mail → Senha → botão "Entrar" → link "Criar conta". No detalhe da quadra: voltar → campo de data → horários livres → "Confirmar agendamento". Horários indisponíveis ficam fora da ordem de Tab (botões `disabled`) e o leitor de tela recebe o estado pelo texto "Disponível", "Selecionado" ou "Indisponível" e por `aria-pressed`.
+
+**Varredura axe-core por tela (A-04).**
+
+| Tela | Violações | Textos com contraste verificado | Para revisão manual |
+| :-- | :-: | :-: | :-: |
+| Login | 0 | 15 | 0 |
+| Cadastro | 0 | 18 | 0 |
+| Catálogo | 0 | 56 | 9 |
+| Catálogo vazio | 0 | 20 | 0 |
+| Detalhe com horário selecionado | 0 | 55 | 1 |
+| Meus Agendamentos | 0 | 17 | 1 |
+| Minhas Quadras | 0 | 61 | 7 |
+| Nova quadra com erro de validação | 0 | 33 | 2 |
+| Erro de conexão | 0 | 18 | 0 |
+
+**Contorno de foco medido (A-05).** Contraste entre a cor do contorno e o fundo ao redor do elemento.
+
+| Elemento | Exemplo | Cor do contorno | Contraste |
+| :-- | :-- | :-- | :-: |
+| Marca e links do menu | "ArenaHub", "Quadras" | `#00855d` | 4,65:1 |
+| Campos de formulário | "Buscar quadra" | `#00855d` | 4,65:1 |
+| Chips de modalidade | "Todas" | `#00855d` | 4,65:1 |
+| Botões de modo | "Modo Atleta" | `#00855d` | 4,22:1 |
+| Botões secundários e links de texto | "Editar", "Horários", "Sair", "Criar conta" | `#00855d` | 4,65:1 |
+| Botão de perigo | "Excluir" | `#ba1a1a` | 6,46:1 |
+| **Botões principais** | "Entrar", "Criar conta", "Confirmar agendamento" | **`#85f8c4`** | **1,29:1** ❌ |
+| Botões principais, após a correção (build local) | "Entrar" | `#00855d` | 4,65:1 ✅ |
+
 ## 6. Testes automatizados e qualidade
 
 Suíte do backend executada com `npm test` (Vitest): **68 de 68 testes passando** em 13 arquivos. Os testes unitários usam repositórios *in-memory*; os de integração exercitam as rotas HTTP com `supertest`.
