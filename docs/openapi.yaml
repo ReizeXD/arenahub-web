@@ -1,0 +1,914 @@
+openapi: 3.0.3
+info:
+  title: ArenaHub Web API
+  version: 1.0.0
+  description: |
+    API REST do ArenaHub: autenticação, catálogo e gestão de quadras e agendamento de horários.
+
+    * **Fonte de verdade:** `docs/api-contract.md`, conferido contra as rotas em
+      `backend/src/modules/*/presentation`.
+    * **Conta única:** qualquer usuário autenticado pode agendar horários (Modo Atleta) e cadastrar
+      as próprias quadras (Modo Proprietário). A posse de uma quadra é `court.ownerId === user.id`.
+    * **Erros:** toda resposta `4xx`/`5xx` (exceto `/health`) segue o formato `ErrorResponse`.
+      Erros de validação de schema retornam `400` com `code: VALIDATION_ERROR` e a mensagem do
+      primeiro campo inválido.
+    * **Fuso horário:** horários de funcionamento e grade de disponibilidade seguem o horário de
+      Maceió (UTC-3). Datas/horas trafegam em ISO 8601 (UTC com `Z`).
+    * **Cold start:** o backend no plano gratuito do Render hiberna; a primeira requisição pode
+      levar de 30 a 60 segundos.
+servers:
+  - url: https://arenahub-web.onrender.com
+    description: Produção (Render)
+  - url: http://localhost:3000
+    description: Desenvolvimento local
+tags:
+  - name: Health
+    description: Saúde da aplicação (Etapa 2)
+  - name: Auth
+    description: Cadastro, login e usuário autenticado (HU-01)
+  - name: Courts
+    description: Catálogo, disponibilidade e gestão de quadras (HU-02, HU-05, HU-06)
+  - name: Bookings
+    description: Agendamentos do usuário (HU-03, HU-04)
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Verifica a API e o banco de dados
+      description: Executa `SELECT 1` no PostgreSQL (Neon).
+      operationId: getHealth
+      security: []
+      responses:
+        '200':
+          description: API e banco disponíveis.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: ok
+                api: ok
+                database: ok
+        '503':
+          description: Banco de dados indisponível.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: error
+                api: ok
+                database: unavailable
+
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Cria uma conta
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterInput'
+            example:
+              fullName: Maria Silva
+              email: maria@exemplo.com
+              password: Senha123
+      responses:
+        '201':
+          description: Conta criada; retorna o JWT e o usuário.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                nomeVazio:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Informe o nome completo.
+                emailInvalido:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Informe um e-mail válido.
+                senhaFraca:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: A senha precisa ter ao menos 8 caracteres, com letra e número.
+        '409':
+          description: E-mail já cadastrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: EMAIL_ALREADY_IN_USE
+                  message: Este e-mail já está cadastrado.
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Autentica um usuário e retorna o JWT
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginInput'
+            example:
+              email: maria@exemplo.com
+              password: Senha123
+      responses:
+        '200':
+          description: Login realizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                emailInvalido:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Informe um e-mail válido.
+                senhaAusente:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Informe a senha.
+        '401':
+          description: E-mail ou senha incorretos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: INVALID_CREDENTIALS
+                  message: E-mail ou senha incorretos.
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Retorna o usuário autenticado
+      operationId: getCurrentUser
+      responses:
+        '200':
+          description: Usuário do JWT.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    $ref: '#/components/schemas/PublicUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /courts:
+    get:
+      tags: [Courts]
+      summary: Lista as quadras
+      description: |
+        Lista todas as quadras. Os filtros são opcionais; valores vazios são ignorados.
+        A busca `q` é parcial e não diferencia maiúsculas de minúsculas, em `name` ou `address`.
+      operationId: listCourts
+      security: []
+      parameters:
+        - name: sport
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Sport'
+        - name: q
+          in: query
+          required: false
+          description: Texto de busca em `name` ou `address`.
+          schema:
+            type: string
+          example: jatiúca
+      responses:
+        '200':
+          description: Lista de quadras.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourtListResponse'
+        '400':
+          description: Modalidade inválida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Modalidade esportiva inválida.
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags: [Courts]
+      summary: Cadastra uma quadra
+      description: O `ownerId` vem do JWT; o corpo não define o proprietário.
+      operationId: createCourt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourtInput'
+            example:
+              name: Arena Ponta Verde
+              sport: SOCIETY
+              address: Rua Dep. José Lages, 500
+              pricePerHourInCents: 13000
+              imageUrl: ''
+              openingHour: 8
+              closingHour: 22
+      responses:
+        '201':
+          description: Quadra criada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourtResponse'
+        '400':
+          $ref: '#/components/responses/CourtValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/InvalidCourtData'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /courts/mine:
+    get:
+      tags: [Courts]
+      summary: Lista as quadras do usuário autenticado
+      description: |
+        Retorna só as quadras com `ownerId` igual ao usuário do JWT.
+        No Express, esta rota é registrada antes de `/courts/{id}`.
+      operationId: listMyCourts
+      responses:
+        '200':
+          description: Quadras do proprietário.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourtListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /courts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/CourtId'
+    get:
+      tags: [Courts]
+      summary: Retorna os detalhes de uma quadra
+      operationId: getCourtById
+      security: []
+      responses:
+        '200':
+          description: Quadra encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourtResponse'
+        '404':
+          $ref: '#/components/responses/CourtNotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    put:
+      tags: [Courts]
+      summary: Atualiza uma quadra (só o proprietário)
+      description: Substitui todos os campos editáveis (HU-06, Should Have).
+      operationId: updateCourt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourtInput'
+      responses:
+        '200':
+          description: Quadra atualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourtResponse'
+        '400':
+          $ref: '#/components/responses/CourtValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenCourtAction'
+        '404':
+          $ref: '#/components/responses/CourtNotFound'
+        '422':
+          $ref: '#/components/responses/InvalidCourtData'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags: [Courts]
+      summary: Remove uma quadra (só o proprietário)
+      description: HU-06, Should Have.
+      operationId: deleteCourt
+      responses:
+        '204':
+          description: Quadra removida; sem corpo.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenCourtAction'
+        '404':
+          $ref: '#/components/responses/CourtNotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /courts/{id}/availability:
+    parameters:
+      - $ref: '#/components/parameters/CourtId'
+    get:
+      tags: [Courts]
+      summary: Retorna a grade de horários de uma data
+      description: |
+        Retorna os slots de 1 hora entre `openingHour` e `closingHour` da quadra, no horário de
+        Maceió (UTC-3). `isAvailable` é `false` para horário já reservado ou que já passou.
+      operationId: getCourtAvailability
+      security: []
+      parameters:
+        - name: date
+          in: query
+          required: true
+          description: Data no formato `YYYY-MM-DD`.
+          schema:
+            type: string
+            format: date
+            pattern: '^\d{4}-\d{2}-\d{2}$'
+          example: '2026-12-10'
+      responses:
+        '200':
+          description: Grade de horários.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityResponse'
+        '400':
+          description: Data ausente, fora do formato ou inexistente no calendário.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Informe uma data válida no formato YYYY-MM-DD.
+        '404':
+          $ref: '#/components/responses/CourtNotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /bookings:
+    post:
+      tags: [Bookings]
+      summary: Cria uma reserva de 1 hora
+      description: |
+        O `start` precisa ser uma hora cheia, no futuro e dentro do horário de funcionamento da
+        quadra (UTC-3). A duração é sempre 60 minutos.
+      operationId: createBooking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingInput'
+            example:
+              courtId: jatiuca
+              start: '2026-12-10T22:00:00.000Z'
+      responses:
+        '201':
+          description: Reserva criada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [booking]
+                properties:
+                  booking:
+                    $ref: '#/components/schemas/Booking'
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                quadraAusente:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Informe a quadra.
+                inicioInvalido:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Informe uma data/hora inicial válida no formato ISO 8601.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/CourtNotFound'
+        '409':
+          description: Horário já reservado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: SLOT_UNAVAILABLE
+                  message: Este horário já foi reservado.
+        '422':
+          description: Horário no passado ou fora do funcionamento da quadra.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                horarioPassado:
+                  value:
+                    error:
+                      code: SLOT_IN_THE_PAST
+                      message: Escolha um horário que ainda não passou.
+                foraDoFuncionamento:
+                  value:
+                    error:
+                      code: OUTSIDE_OPERATING_HOURS
+                      message: A quadra não abre neste horário.
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /bookings/me:
+    get:
+      tags: [Bookings]
+      summary: Lista as reservas do usuário autenticado
+      description: |
+        Cada reserva traz o resumo da quadra e `isPast`. A ordem é: próximas (mais cedo primeiro)
+        e depois passadas (mais recente primeiro).
+      operationId: listMyBookings
+      responses:
+        '200':
+          description: Reservas do usuário.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [bookings]
+                properties:
+                  bookings:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserBookingItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token retornado por `/auth/register` ou `/auth/login`.
+
+  parameters:
+    CourtId:
+      name: id
+      in: path
+      required: true
+      description: Identificador da quadra.
+      schema:
+        type: string
+        minLength: 1
+      example: jatiuca
+
+  responses:
+    Unauthorized:
+      description: Token ausente, inválido ou expirado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: UNAUTHORIZED
+              message: Autenticação obrigatória.
+    CourtNotFound:
+      description: Quadra não encontrada.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: COURT_NOT_FOUND
+              message: Quadra não encontrada.
+    ForbiddenCourtAction:
+      description: A quadra pertence a outro usuário.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: FORBIDDEN_COURT_ACTION
+              message: Você só pode gerenciar quadras que você mesmo cadastrou.
+    CourtValidationError:
+      description: Campo ausente ou com tipo errado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            nomeAusente:
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Informe um nome válido para a quadra.
+            modalidadeInvalida:
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Modalidade esportiva inválida.
+            jsonInvalido:
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: JSON inválido na requisição.
+    InvalidCourtData:
+      description: Dados válidos no formato, mas que violam uma regra da quadra.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            precoNaoPositivo:
+              value:
+                error:
+                  code: INVALID_COURT_DATA
+                  message: O valor por hora deve ser maior que zero.
+            horarioInvalido:
+              value:
+                error:
+                  code: INVALID_COURT_DATA
+                  message: O horário de fechamento deve ser posterior ao de abertura.
+    InternalServerError:
+      description: Erro inesperado no servidor.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: INTERNAL_SERVER_ERROR
+              message: Erro interno do servidor.
+
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, api, database]
+      properties:
+        status:
+          type: string
+          enum: [ok, error]
+        api:
+          type: string
+          enum: [ok]
+        database:
+          type: string
+          enum: [ok, unavailable]
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_ERROR
+                - UNAUTHORIZED
+                - INVALID_CREDENTIALS
+                - FORBIDDEN_COURT_ACTION
+                - COURT_NOT_FOUND
+                - EMAIL_ALREADY_IN_USE
+                - SLOT_UNAVAILABLE
+                - SLOT_IN_THE_PAST
+                - OUTSIDE_OPERATING_HOURS
+                - INVALID_COURT_DATA
+                - INTERNAL_SERVER_ERROR
+            message:
+              type: string
+              description: Mensagem em português para exibir ao usuário.
+
+    RegisterInput:
+      type: object
+      required: [fullName, email, password]
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          description: Pelo menos 8 caracteres, com ao menos 1 letra e 1 número.
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+
+    PublicUser:
+      type: object
+      required: [id, fullName, email]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+      example:
+        id: 550e8400-e29b-41d4-a716-446655440000
+        fullName: Maria Silva
+        email: maria@exemplo.com
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+          description: 'JWT para o cabeçalho `Authorization: Bearer <token>`.'
+          example: eyJhbGciOiJIUzI1NiIs...
+        user:
+          $ref: '#/components/schemas/PublicUser'
+
+    Sport:
+      type: string
+      enum: [FUTSAL, SOCIETY, VOLLEYBALL, BEACH_TENNIS, BASKETBALL]
+
+    Court:
+      type: object
+      required:
+        - id
+        - ownerId
+        - name
+        - sport
+        - address
+        - pricePerHourInCents
+        - imageUrl
+        - openingHour
+        - closingHour
+      properties:
+        id:
+          type: string
+        ownerId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        sport:
+          $ref: '#/components/schemas/Sport'
+        address:
+          type: string
+        pricePerHourInCents:
+          type: integer
+          minimum: 1
+        imageUrl:
+          type: string
+          description: URL da imagem; pode ser string vazia.
+        openingHour:
+          type: integer
+          minimum: 0
+          maximum: 23
+        closingHour:
+          type: integer
+          minimum: 1
+          maximum: 24
+      example:
+        id: jatiuca
+        ownerId: 550e8400-e29b-41d4-a716-446655440000
+        name: Arena Jatiúca
+        sport: SOCIETY
+        address: Av. Álvaro Otacílio, 3000 — Jatiúca
+        pricePerHourInCents: 12000
+        imageUrl: https://upload.wikimedia.org/...
+        openingHour: 8
+        closingHour: 22
+
+    CourtInput:
+      type: object
+      description: |
+        `pricePerHourInCents` precisa ser inteiro maior que zero. `openingHour` e `closingHour`
+        são inteiros com `0 <= openingHour < closingHour <= 24`. Fora dessas regras, a API
+        retorna `422 INVALID_COURT_DATA`.
+      required: [name, sport, address, pricePerHourInCents, openingHour, closingHour]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        sport:
+          $ref: '#/components/schemas/Sport'
+        address:
+          type: string
+          minLength: 1
+        pricePerHourInCents:
+          type: integer
+          minimum: 1
+        imageUrl:
+          type: string
+          default: ''
+        openingHour:
+          type: integer
+          minimum: 0
+          maximum: 23
+        closingHour:
+          type: integer
+          minimum: 1
+          maximum: 24
+
+    CourtResponse:
+      type: object
+      required: [court]
+      properties:
+        court:
+          $ref: '#/components/schemas/Court'
+
+    CourtListResponse:
+      type: object
+      required: [courts]
+      properties:
+        courts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Court'
+
+    AvailabilitySlot:
+      type: object
+      required: [start, end, label, isAvailable]
+      properties:
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        label:
+          type: string
+          description: Hora de início no horário de Maceió (`HH:mm`).
+          example: '19:00'
+        isAvailable:
+          type: boolean
+
+    AvailabilityResponse:
+      type: object
+      required: [courtId, date, slots]
+      properties:
+        courtId:
+          type: string
+        date:
+          type: string
+          format: date
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailabilitySlot'
+      example:
+        courtId: jatiuca
+        date: '2026-12-10'
+        slots:
+          - start: '2026-12-10T11:00:00.000Z'
+            end: '2026-12-10T12:00:00.000Z'
+            label: '08:00'
+            isAvailable: false
+          - start: '2026-12-10T22:00:00.000Z'
+            end: '2026-12-10T23:00:00.000Z'
+            label: '19:00'
+            isAvailable: true
+
+    BookingInput:
+      type: object
+      required: [courtId, start]
+      properties:
+        courtId:
+          type: string
+          minLength: 1
+        start:
+          type: string
+          format: date-time
+          description: ISO 8601 com fuso (`Z` ou `±HH:mm`), em hora cheia.
+
+    Booking:
+      type: object
+      required: [id, courtId, userId, start, end, durationMinutes]
+      properties:
+        id:
+          type: string
+          format: uuid
+        courtId:
+          type: string
+        userId:
+          type: string
+          format: uuid
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        durationMinutes:
+          type: integer
+          enum: [60]
+      example:
+        id: a1b2c3d4-0000-4000-8000-000000000000
+        courtId: jatiuca
+        userId: 550e8400-e29b-41d4-a716-446655440000
+        start: '2026-12-10T22:00:00.000Z'
+        end: '2026-12-10T23:00:00.000Z'
+        durationMinutes: 60
+
+    BookingCourtSummary:
+      type: object
+      required: [id, name, sport, address, pricePerHourInCents, imageUrl]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        sport:
+          $ref: '#/components/schemas/Sport'
+        address:
+          type: string
+        pricePerHourInCents:
+          type: integer
+        imageUrl:
+          type: string
+
+    UserBookingItem:
+      allOf:
+        - $ref: '#/components/schemas/Booking'
+        - type: object
+          required: [isPast, court]
+          properties:
+            isPast:
+              type: boolean
+              description: '`true` quando o fim da reserva já passou.'
+            court:
+              $ref: '#/components/schemas/BookingCourtSummary'
