@@ -166,6 +166,18 @@ Os fluxos de cada história foram percorridos na interface publicada, ligada à 
 | I-07 | CA-01.3 | Sessão | Recarregar a página mantém a sessão | Após F5 o usuário continua autenticado (GET /auth/me) | Após recarregar, barra mostra "Usuária Teste UI A" | ✅ Passou | — |
 | I-08 | CA-03.1 | Rotas protegidas | Visitante abre /bookings, /courts/mine e /courts/new | Redireciona para /login | /bookings → /login; /courts/mine → /login; /courts/new → /login | ✅ Passou | — |
 
+#### HU-02 — Catálogo de quadras e horários disponíveis
+
+| ID | Critério | Tela | Cenário | Esperado | Obtido | Status | Evidência |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| I-09 | CA-02.1 | Catálogo | Catálogo lista as quadras com todos os campos | Cada cartão com nome, modalidade, endereço, horário "08h às 22h", preço "R$ 120,00/h" e foto ou fallback | 8 cartões, todos completos (7 com foto e 1 com fallback); ex.: Arena Jatiúca — Society — 08h às 22h — R$ 120,00/h | ✅ Passou | [hu02-catalogo](evidencias/hu02-catalogo.png) |
+| I-10 | CA-02.2 | Catálogo | Filtro por modalidade (chip "Basquete") | Só quadras de Basquete; chip com aria-pressed="true" | 1 cartão, de Basquete; chip com aria-pressed="true" | ✅ Passou | [hu02-filtro-modalidade](evidencias/hu02-filtro-modalidade.png) |
+| I-11 | CA-02.2 | Catálogo | Busca por texto sem acento ("jatiuca") e por bairro ("benedito") | Encontra "Arena Jatiúca" e "Arena Benedito Bentes", sem diferenciar acento/maiúscula | "jatiuca" → Arena Jatiúca; "BENEDITO" → Arena Benedito Bentes | ✅ Passou | [hu02-busca](evidencias/hu02-busca.png) |
+| I-12 | CA-02.2 | Catálogo | Busca sem resultado | Estado vazio "Nenhuma quadra encontrada" com botão "Limpar filtros" que restaura a lista | Título "Nenhuma quadra encontrada"; após "Limpar filtros": 8 cartões e busca vazia | ✅ Passou | [hu02-busca-vazia](evidencias/hu02-busca-vazia.png) |
+| I-13 | CA-02.3, CA-02.4 | Detalhe da quadra | Grade de hoje da Arena Jatiúca (08h–22h) | 14 slots de 1h, de "08:00 – 09:00" a "21:00 – 22:00"; horários que já passaram desabilitados; data mínima = hoje | 14 slots (08:00 – 09:00 … 21:00 – 22:00), todos indisponíveis porque às 21h já tinham passado; data e mínimo = 02/12/2026 | ✅ Passou | [hu02-detalhe-grade](evidencias/hu02-detalhe-grade.png) |
+| I-14 | CA-02.4, CA-03.1 | Detalhe da quadra | Visitante escolhe um horário de amanhã | Grade de amanhã carregada; painel pede "Entrar" ou "Criar conta" em vez de confirmar | 14 de 14 livres amanhã; o painel mostra "Entrar" e "Criar conta" e não tem botão de confirmar | ✅ Passou | [hu02-detalhe-visitante](evidencias/hu02-detalhe-visitante.png) |
+| I-15 | CA-02.1 | Detalhe da quadra | Quadra inexistente (/courts/nao-existe-ui) | Alerta "Quadra não encontrada." com "Tentar novamente" | Alerta "Quadra não encontrada." com "Tentar novamente" | ✅ Passou | [hu02-quadra-inexistente](evidencias/hu02-quadra-inexistente.png) |
+
 ## 6. Testes automatizados e qualidade
 
 Suíte do backend executada com `npm test` (Vitest): **68 de 68 testes passando** em 13 arquivos. Os testes unitários usam repositórios *in-memory*; os de integração exercitam as rotas HTTP com `supertest`.
