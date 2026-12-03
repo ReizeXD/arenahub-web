@@ -556,7 +556,9 @@ components:
               code: FORBIDDEN_COURT_ACTION
               message: Você só pode gerenciar quadras que você mesmo cadastrou.
     CourtValidationError:
-      description: Campo ausente ou com tipo errado.
+      description: |
+        Campo ausente, vazio ou com tipo errado (validação Zod). Veja a tabela por campo em
+        `CourtInput`. Quando vários campos são inválidos, a mensagem é a do primeiro campo.
       content:
         application/json:
           schema:
@@ -572,13 +574,36 @@ components:
                 error:
                   code: VALIDATION_ERROR
                   message: Modalidade esportiva inválida.
+            enderecoAusente:
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Informe o endereço da quadra.
+            precoNaoInteiro:
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: O valor por hora deve ser maior que zero.
+            aberturaAusente:
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Informe o horário de abertura.
+            fechamentoAusente:
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Informe o horário de fechamento.
             jsonInvalido:
               value:
                 error:
                   code: VALIDATION_ERROR
                   message: JSON inválido na requisição.
     InvalidCourtData:
-      description: Dados válidos no formato, mas que violam uma regra da quadra.
+      description: |
+        Valores bem formados que violam uma regra da quadra (entidade de domínio). A mensagem de
+        horário é a mesma para `openingHour` negativo, `closingHour` acima de 24 e
+        `openingHour >= closingHour`.
       content:
         application/json:
           schema:
@@ -648,29 +673,41 @@ components:
 
     RegisterInput:
       type: object
+      description: |
+        Mensagens de `400 VALIDATION_ERROR` por campo. Quando vários campos são inválidos, a
+        mensagem é a do primeiro campo, na ordem abaixo.
       required: [fullName, email, password]
       properties:
         fullName:
           type: string
           minLength: 1
+          description: 'Ausente, vazio ou só espaços: "Informe o nome completo."'
         email:
           type: string
           format: email
+          description: 'Ausente ou fora do formato: "Informe um e-mail válido."'
         password:
           type: string
           minLength: 8
-          description: Pelo menos 8 caracteres, com ao menos 1 letra e 1 número.
+          description: |
+            Pelo menos 8 caracteres, com ao menos 1 letra e 1 número. Fora da regra:
+            "A senha precisa ter ao menos 8 caracteres, com letra e número."
 
     LoginInput:
       type: object
+      description: |
+        Mensagens de `400 VALIDATION_ERROR` por campo. E-mail inexistente e senha errada
+        retornam a mesma resposta `401 INVALID_CREDENTIALS`.
       required: [email, password]
       properties:
         email:
           type: string
           format: email
+          description: 'Ausente ou fora do formato: "Informe um e-mail válido."'
         password:
           type: string
           minLength: 1
+          description: 'Ausente ou vazia: "Informe a senha."'
 
     PublicUser:
       type: object
@@ -756,9 +793,29 @@ components:
     CourtInput:
       type: object
       description: |
-        `pricePerHourInCents` precisa ser inteiro maior que zero. `openingHour` e `closingHour`
-        são inteiros com `0 <= openingHour < closingHour <= 24`. Fora dessas regras, a API
-        retorna `422 INVALID_COURT_DATA`.
+        A validação acontece em duas camadas, com status diferentes:
+
+        * **`400 VALIDATION_ERROR` (Zod, apresentação):** campo ausente, vazio ou com tipo errado.
+        * **`422 INVALID_COURT_DATA` (entidade de domínio):** valor bem formado que viola uma
+          regra da quadra.
+
+        Quando vários campos são inválidos, a mensagem é a do primeiro campo, na ordem da tabela.
+        Os erros `400` vêm antes dos `422`: a regra de domínio só roda depois do Zod.
+
+        | Campo | Situação | Status | Mensagem |
+        | :--- | :--- | :---: | :--- |
+        | `name` | Ausente, vazio, só espaços ou não texto | `400` | Informe um nome válido para a quadra. |
+        | `sport` | Ausente ou fora da lista | `400` | Modalidade esportiva inválida. |
+        | `address` | Ausente, vazio, só espaços ou não texto | `400` | Informe o endereço da quadra. |
+        | `pricePerHourInCents` | Ausente, não numérico ou não inteiro | `400` | O valor por hora deve ser maior que zero. |
+        | `pricePerHourInCents` | Inteiro `<= 0` | `422` | O valor por hora deve ser maior que zero. |
+        | `openingHour` | Ausente, não numérico ou não inteiro | `400` | Informe o horário de abertura. |
+        | `closingHour` | Ausente, não numérico ou não inteiro | `400` | Informe o horário de fechamento. |
+        | `openingHour` / `closingHour` | Inteiros fora de `0 <= openingHour < closingHour <= 24` | `422` | O horário de fechamento deve ser posterior ao de abertura. |
+
+        A mensagem de horário é genérica: ela também vale para `openingHour` negativo e para
+        `closingHour` acima de 24. `imageUrl` é opcional; com tipo diferente de texto, a API
+        retorna `400` com a mensagem padrão do Zod, em inglês.
       required: [name, sport, address, pricePerHourInCents, openingHour, closingHour]
       properties:
         name:

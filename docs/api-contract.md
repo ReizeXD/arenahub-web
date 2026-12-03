@@ -83,6 +83,14 @@ Cria uma nova conta de usuário (conta única: pode agendar e cadastrar quadras)
 }
 ```
 * **Erros:** `400` (`VALIDATION_ERROR`), `409` (`EMAIL_ALREADY_IN_USE`: *"Este e-mail já está cadastrado."*).
+* **Mensagens de `400` (`VALIDATION_ERROR`):** quando vários campos são inválidos, a resposta traz a mensagem do primeiro campo, na ordem da tabela.
+
+| Campo | Situação | Mensagem |
+| :--- | :--- | :--- |
+| `fullName` | Ausente, vazio ou só espaços | *"Informe o nome completo."* |
+| `email` | Ausente ou fora do formato de e-mail | *"Informe um e-mail válido."* |
+| `password` | Ausente, com menos de 8 caracteres, sem letra ou sem número | *"A senha precisa ter ao menos 8 caracteres, com letra e número."* |
+| Corpo | JSON malformado | *"JSON inválido na requisição."* |
 
 ---
 
@@ -109,6 +117,7 @@ Autentica um usuário existente e retorna o JWT.
 }
 ```
 * **Erros:** `400` (`VALIDATION_ERROR`), `401` (`INVALID_CREDENTIALS`: *"E-mail ou senha incorretos."*).
+* **Mensagens de `400` (`VALIDATION_ERROR`):** `email` ausente ou fora do formato → *"Informe um e-mail válido."*; `password` ausente ou vazia → *"Informe a senha."*. E-mail inexistente e senha errada retornam a mesma resposta `401`, para não revelar quais e-mails têm conta.
 
 ---
 
@@ -228,6 +237,21 @@ Cadastra uma nova quadra vinculada ao usuário autenticado (`ownerId` extraído 
 ```
 * **Resposta `201 Created`:** `{ "court": { ... } }`
 * **Erros:** `400` (`VALIDATION_ERROR`), `401` (`UNAUTHORIZED`), `422` (`INVALID_COURT_DATA`).
+* **Validação por campo (`400` × `422`):** a camada de apresentação (Zod) rejeita campo ausente, vazio ou com tipo errado com `400 VALIDATION_ERROR`. A entidade de domínio rejeita valores bem formados que violam uma regra da quadra com `422 INVALID_COURT_DATA`. Quando vários campos são inválidos, a resposta traz a mensagem do primeiro campo, na ordem da tabela. Os erros `400` vêm antes dos `422`: a regra de domínio só roda depois que todos os campos passam no Zod.
+
+| Campo | Situação | Status | `code` | Mensagem |
+| :--- | :--- | :---: | :--- | :--- |
+| `name` | Ausente, vazio, só espaços ou não texto | `400` | `VALIDATION_ERROR` | *"Informe um nome válido para a quadra."* |
+| `sport` | Ausente ou fora da lista de modalidades | `400` | `VALIDATION_ERROR` | *"Modalidade esportiva inválida."* |
+| `address` | Ausente, vazio, só espaços ou não texto | `400` | `VALIDATION_ERROR` | *"Informe o endereço da quadra."* |
+| `pricePerHourInCents` | Ausente, não numérico ou não inteiro | `400` | `VALIDATION_ERROR` | *"O valor por hora deve ser maior que zero."* |
+| `pricePerHourInCents` | Inteiro menor ou igual a zero | `422` | `INVALID_COURT_DATA` | *"O valor por hora deve ser maior que zero."* |
+| `openingHour` | Ausente, não numérico ou não inteiro | `400` | `VALIDATION_ERROR` | *"Informe o horário de abertura."* |
+| `closingHour` | Ausente, não numérico ou não inteiro | `400` | `VALIDATION_ERROR` | *"Informe o horário de fechamento."* |
+| `openingHour` / `closingHour` | Inteiros fora de `0 <= openingHour < closingHour <= 24` | `422` | `INVALID_COURT_DATA` | *"O horário de fechamento deve ser posterior ao de abertura."* |
+| Corpo | JSON malformado | `400` | `VALIDATION_ERROR` | *"JSON inválido na requisição."* |
+
+> A mesma mensagem genérica de horário vale para `openingHour` negativo e para `closingHour` acima de 24. `imageUrl` é opcional (padrão `""`); se vier com tipo diferente de texto, a API retorna `400` com a mensagem padrão do Zod, em inglês.
 
 ---
 
@@ -235,7 +259,7 @@ Cadastra uma nova quadra vinculada ao usuário autenticado (`ownerId` extraído 
 Atualiza uma quadra existente (apenas o próprio `ownerId`).
 
 * **Auth:** JWT obrigatório
-* **Body:** Mesmos campos do `POST /courts`.
+* **Body:** Mesmos campos e mesma validação por campo do `POST /courts`.
 * **Resposta `200 OK`:** `{ "court": { ... } }`
 * **Erros:** `400`, `401`, `403` (`FORBIDDEN_COURT_ACTION`: *"Você só pode gerenciar quadras que você mesmo cadastrou."*), `404` (`COURT_NOT_FOUND`), `422`.
 
