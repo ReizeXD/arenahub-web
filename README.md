@@ -28,7 +28,9 @@ arennahub-web/
 * [Diagramas C4](docs/c4/diagramas-c4.md)
 * [ADR-001: Estilo Arquitetural em Monolito em Camadas](docs/adrs/ADR-001-estilo-arquitetural.md)
 * [ADR-002: Adaptação de Infraestrutura para Planos Gratuitos](docs/adrs/ADR-002-adaptacao-prototipo-free-tier.md)
+* [Relatório de Testes Ponta a Ponta](docs/relatorio-testes.md)
 * [Registro de Uso de IA](docs/registro-ia.md)
+* [Retrospectiva Crítica de Uso de IA (PDF)](docs/retrospectiva.pdf)
 
 ## URLs Publicadas
 
